@@ -18,7 +18,7 @@
 // - На Render.com (если вписать cdnBase ниже) все относительные пути "assets/..." автоматически пойдут через jsDelivr!
 // - Можно также вписать полную ссылку "https://cdn.jsdelivr.net/..." прямо в конкретное поле file — она сработает везде.
 export const MEDIA_CDN = {
-  cdnBase: "", // например: "https://cdn.jsdelivr.net/gh/логин/репо@main/public/"
+  cdnBase: "https://cdn.jsdelivr.net/gh/KhandamovA/snowexpress@main/public/", // например: "https://cdn.jsdelivr.net/gh/логин/репо@main/public/"
   useCdnOnLocalhost: false,
 };
 
