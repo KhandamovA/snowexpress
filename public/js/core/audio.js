@@ -1,4 +1,4 @@
-import { MEDIA_MANIFEST } from "./media_manifest.js";
+import { MEDIA_MANIFEST, resolveMediaUrl } from "./media_manifest.js";
 
 export function createAudio() {
   let ctxA = null, master = null, musicTimer = null, enabled = false, step = 0;
@@ -31,9 +31,9 @@ export function createAudio() {
 
   function resolveEntry(entry, defaultVol) {
     if (!entry) return { file: null, volume: defaultVol };
-    if (typeof entry === "string") return { file: entry, volume: defaultVol };
+    if (typeof entry === "string") return { file: resolveMediaUrl(entry), volume: defaultVol };
     const v = typeof entry.volume === "number" ? clamp01(entry.volume) : defaultVol;
-    return { file: entry.file || null, volume: v };
+    return { file: resolveMediaUrl(entry.file), volume: v };
   }
 
   function applyVolumes() {

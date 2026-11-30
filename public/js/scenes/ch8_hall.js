@@ -1,5 +1,5 @@
 import { PAL, VIEW_W, VIEW_H } from "../core/palette.js";
-import { MEDIA_MANIFEST } from "../core/media_manifest.js";
+import { MEDIA_MANIFEST, resolveMediaUrl } from "../core/media_manifest.js";
 import { drawPlayer } from "../entities/player.js";
 
 // Chapter 8 Sub-Location 1: «Зал воспоминаний и кино Люмена» (520px grand museum gallery & vintage cinema!)
@@ -16,8 +16,9 @@ export function createCh8HallScene(getQuest) {
 
   function ensureCinemaVideo() {
     const cfg = MEDIA_MANIFEST.video && MEDIA_MANIFEST.video.ch8_hall_cinema;
-    if (!cfg || !cfg.file || typeof document === "undefined") return null;
-    if (cinemaVideo && cinemaVideoSrc === cfg.file) {
+    const resolvedSrc = cfg ? resolveMediaUrl(cfg.file) : null;
+    if (!cfg || !resolvedSrc || typeof document === "undefined") return null;
+    if (cinemaVideo && cinemaVideoSrc === resolvedSrc) {
       const vol = typeof cfg.volume === "number" ? Math.max(0, Math.min(1, cfg.volume)) : 0.5;
       cinemaVideo.volume = vol;
       cinemaVideo.muted = vol <= 0;
@@ -25,10 +26,10 @@ export function createCh8HallScene(getQuest) {
       return cinemaVideo;
     }
     cinemaVideoBroken = false;
-    cinemaVideoSrc = cfg.file;
+    cinemaVideoSrc = resolvedSrc;
     const v = document.createElement("video");
-    if (/^https?:\/\//i.test(cfg.file)) v.crossOrigin = "anonymous";
-    v.src = cfg.file;
+    if (/^https?:\/\//i.test(resolvedSrc)) v.crossOrigin = "anonymous";
+    v.src = resolvedSrc;
     v.loop = cfg.loop !== false;
     v.playsInline = true;
     v.preload = "auto";
