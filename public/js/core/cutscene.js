@@ -156,7 +156,7 @@ export function createCutsceneEngine({ getPlayers, onSay, onShowTicket, onHideTi
             if (tg.y !== undefined) pl.y = tg.y;
             if (tg.dir !== undefined) pl.dir = tg.dir;
             pl.moving = false;
-            if (tg.hideOnArrive) pl.hidden = true;
+            if (tg.hideOnArrive) { pl.hidden = true; pl._cutsceneHidden = true; }
           }
         }
         if (allArrived) nextStep();
@@ -170,7 +170,7 @@ export function createCutsceneEngine({ getPlayers, onSay, onShowTicket, onHideTi
           if (current._t >= half) {
             current._switched = true;
             fadeAlpha = 1;
-            if (onSceneSwitch) onSceneSwitch(current.scene, current.entrySide || null, controllerSlot);
+            if (onSceneSwitch) onSceneSwitch(current.scene, current.entrySide || null, controllerSlot, Boolean(current.syncForce));
           }
         } else {
           const outT = current._t - half;

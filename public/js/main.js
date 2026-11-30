@@ -629,9 +629,9 @@ const cutscene = createCutsceneEngine({
     }, false);
   },
   onHideTicket: () => hud.hideTicketPopup(),
-  onSceneSwitch: (sceneName, entrySide, ctrlSlot = 0) => {
+  onSceneSwitch: (sceneName, entrySide, ctrlSlot = 0, syncForce = false) => {
     switchScene(sceneName, false, entrySide);
-    if (!soloMode && coop.hasPartner() && activeIdx === ctrlSlot) {
+    if (syncForce && !soloMode && coop.hasPartner() && activeIdx === ctrlSlot) {
       coop.send({ type: "scene_force", scene: sceneName, entrySide: entrySide || null });
     } else {
       coop.send({ type: "scene", scene: sceneName });
@@ -1327,7 +1327,8 @@ function switchScene(sceneName, runPrologueCutscene = false, entrySide = null) {
   spyglassViewOpen = false;
   deckSpyglassViewOpen = false;
   for (const pl of players) { pl.seated = false; pl.onSled = false; pl.inBath = false; if (sceneName === "dining_car" || sceneName === "passenger_car" || sceneName === "tail_deck") pl.animeEyesLevel = 0; }
-  players.forEach((p) => { p.hidden = false; p.moving = false; p.onIce = false; p.vx = 0; p.vy = 0; p.spinT = 0; p.targetX = null; p.targetY = null; });
+  players.forEach((p) => { p._cutsceneHidden = false; p.hidden = false; p.moving = false; p.onIce = false; p.vx = 0; p.vy = 0; p.spinT = 0; p.targetX = null; p.targetY = null; });
+  if (typeof syncPartnerVisibility === 'function') syncPartnerVisibility();
 
   if (sceneName === "prologue") {
     players[0].x = 76; players[0].y = 125; players[0].dir = 1; players[0].drink = null; players[0].sipsLeft = 0;
@@ -2174,15 +2175,14 @@ document.getElementById("dbgRefill").addEventListener("click", () => {
 // Actions
 
 function syncPartnerVisibility() {
-  if (cutscene.isActive()) return;
   if (soloMode) {
-    players[0].hidden = false;
-    players[1].hidden = false;
+    players[0].hidden = Boolean(players[0]._cutsceneHidden);
+    players[1].hidden = Boolean(players[1]._cutsceneHidden);
     return;
   }
   const otherIdx = 1 - activeIdx;
-  players[activeIdx].hidden = false;
-  players[otherIdx].hidden = !coop.hasPartner() || (coop.getPartnerScene() !== currentSceneName);
+  players[activeIdx].hidden = Boolean(players[activeIdx]._cutsceneHidden);
+  players[otherIdx].hidden = Boolean(players[otherIdx]._cutsceneHidden) || !coop.hasPartner() || (coop.getPartnerScene() !== currentSceneName);
 }
 
 function requirePartnerHere() {
@@ -2563,7 +2563,7 @@ function runTrainSmashCutscene(fromRemote = false, ctrlSlot = activeIdx) {
       text: "Сугроб... мы же всю неделю ту башенку лепили, каждую снежинку приглаживали... Ну ты не грусти, ладно? Зато вон сколько людей на праздник успеют...",
       pos: "top",
     },
-    { type: "fadeToScene", scene: "dining_car", dur: 1.3 },
+    { type: "fadeToScene", scene: "dining_car", dur: 1.3, syncForce: true },
   ], () => {
     quest.ch1Completed = true;
     syncQuest();

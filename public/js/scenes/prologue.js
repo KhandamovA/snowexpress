@@ -528,7 +528,7 @@ export function createPrologueScene() {
       { type: "action", fn: (api) => api.setTimofeyLift(false) },
       { type: "walkTo", targets: boardingTargets },
       { type: "wait", dur: 0.35 },
-      { type: "fadeToScene", scene: "dining_car", dur: 1.4 },
+      { type: "fadeToScene", scene: "dining_car", dur: 1.4, syncForce: true },
     ];
   }
 
