@@ -1,0 +1,12 @@
+{
+  "name": "snow-express-coop",
+  "version": "2.0.0",
+  "description": "Рейс 00:00 — Снежный экспресс (модульный 2D пиксель-арт кооп с режимом катсцен)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

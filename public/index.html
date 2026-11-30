@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Рейс 00:00 — Снежный экспресс</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="stage-wrap">
+    <canvas id="game" width="256" height="144"></canvas>
+
+    <!-- Minimal In-Game Corner Buttons -->
+    <div class="corner-hud" id="cornerHud">
+      <button class="corner-btn" id="btnCornerPause" type="button">≡ Esc</button>
+      <button class="corner-btn" id="btnCornerHelp" type="button">? H</button>
+    </div>
+
+    <!-- Secret Debug Panel (key G) -->
+    <div class="debug-box" id="debugBox">
+      <div class="debug-title">[DEBUG MODE • F9 / Ctrl+Shift+D]</div>
+      <div id="debugInfo">scene:menu</div>
+      <div class="debug-row">
+        <button class="debug-mini-btn" id="dbgPrologue" type="button">Пролог (катсцена)</button>
+        <button class="debug-mini-btn" id="dbgDining" type="button">Ресторан</button>
+        <button class="debug-mini-btn" id="dbgPassenger" type="button">Пассажирский</button>
+        <button class="debug-mini-btn" id="dbgTail" type="button">Хвост поезда</button>
+        <button class="debug-mini-btn" id="dbgSanta" type="button">Санта (тест)</button>
+        <button class="debug-mini-btn" id="dbgCh1Lane" type="button">Гл.1 Улица</button>
+        <button class="debug-mini-btn" id="dbgCh1Bakery" type="button">Пекарня</button>
+        <button class="debug-mini-btn" id="dbgMarsh" type="button">Лови зефирку!</button>
+        <button class="debug-mini-btn" id="dbgCh1Toy" type="button">Магазин игрушек</button>
+        <button class="debug-mini-btn" id="dbgSmash" type="button">Таран крепости</button>
+        <button class="debug-mini-btn" id="dbgPostCh1" type="button">Поезд (после Гл.1)</button>
+        <button class="debug-mini-btn" id="dbgCh2Fair" type="button">Гл.2 Ярмарка</button>
+        <button class="debug-mini-btn" id="dbgShooting" type="button">Тир снежками</button>
+        <button class="debug-mini-btn" id="dbgOwl" type="button">Сова (тест)</button>
+        <button class="debug-mini-btn" id="dbgCh2Finale" type="button">Финал карусели</button>
+        <button class="debug-mini-btn" id="dbgCh2Ferris" type="button">Колесо обозрения</button>
+        <button class="debug-mini-btn" id="dbgPostCh2" type="button">Поезд (после Гл.2)</button>
+        <button class="debug-mini-btn" id="dbgCh3Pass" type="button">Гл.3 Перевал</button>
+        <button class="debug-mini-btn" id="dbgCh3Light" type="button">Маяк внутри</button>
+        <button class="debug-mini-btn" id="dbgCh3Spyglass" type="button">Труба маяка</button>
+        <button class="debug-mini-btn" id="dbgCh3Dome" type="button">Купол маяка</button>
+        <button class="debug-mini-btn" id="dbgPostCh3" type="button">Поезд (после Гл.3)</button>
+        <button class="debug-mini-btn" id="dbgCh4Yard" type="button">Гл.4 Почта (улица)</button>
+        <button class="debug-mini-btn" id="dbgCh4Office" type="button">Почта внутри</button>
+        <button class="debug-mini-btn" id="dbgCh4Sort" type="button">Сортировочка</button>
+        <button class="debug-mini-btn" id="dbgPostCh4" type="button">Поезд (после Гл.4)</button>
+        <button class="debug-mini-btn" id="dbgCh5Springs" type="button">Гл.5 Источники</button>
+        <button class="debug-mini-btn" id="dbgCh5Curl" type="button">Кёрлинг мандаринов</button>
+        <button class="debug-mini-btn" id="dbgPostCh5" type="button">Поезд (после Гл.5)</button>
+        <button class="debug-mini-btn" id="dbgCh6Port" type="button">Гл.6 Порт</button>
+        <button class="debug-mini-btn" id="dbgCh6Deck" type="button">Палуба «Звёздочки»</button>
+        <button class="debug-mini-btn" id="dbgCh6Cabin" type="button">Каюта капитана</button>
+        <button class="debug-mini-btn" id="dbgCh6Spyglass" type="button">Труба на палубе</button>
+        <button class="debug-mini-btn" id="dbgCh6Fishing" type="button">Рыбалка чудес</button>
+        <button class="debug-mini-btn" id="dbgCh6Bubbles" type="button">Хрустальные пузыри</button>
+        <button class="debug-mini-btn" id="dbgPostCh6" type="button">Поезд (после Гл.6)</button>
+        <button class="debug-mini-btn" id="dbgCh7Theater" type="button">Гл.7 Театр</button>
+        <button class="debug-mini-btn" id="dbgPhotobooth" type="button">Фотобудка</button>
+        <button class="debug-mini-btn" id="dbgCh7Orch" type="button">Оркестровая яма</button>
+        <button class="debug-mini-btn" id="dbgCh7Balloon" type="button">Воздушный шар</button>
+        <button class="debug-mini-btn" id="dbgCh7Space" type="button">Шар: Космос (2000м)</button>
+        <button class="debug-mini-btn" id="dbgPostCh7" type="button">Поезд (после Гл.7)</button>
+        <button class="debug-mini-btn" id="dbgCh8Arrival" type="button">Гл.8 Прибытие</button>
+        <button class="debug-mini-btn" id="dbgCh8Station" type="button">Гл.8 Станция 00:00</button>
+        <button class="debug-mini-btn" id="dbgCh8Square" type="button">Гл.8 Площадь 00:00</button>
+        <button class="debug-mini-btn" id="dbgCh8Hall" type="button">Гл.8 Зал воспоминаний</button>
+        <button class="debug-mini-btn" id="dbgCh8Overlook" type="button">Гл.8 Смотровая</button>
+        <button class="debug-mini-btn" id="dbgCh8Platform934" type="button">Гл.8 Платформа 9¾</button>
+        <button class="debug-mini-btn" id="dbgCh8HogwartsView" type="button">Гл.8 Вид на Хогвартс</button>
+        <button class="debug-mini-btn" id="dbgCh8Scope" type="button">Гл.8 Телескоп</button>
+        <button class="debug-mini-btn" id="dbgCh8Fireworks" type="button">Салют вдвоём</button>
+        <button class="debug-mini-btn" id="dbgCh8Epilogue" type="button">Финал (мультик)</button>
+        <button class="debug-mini-btn" id="dbgBoris" type="button">К Борису</button>
+        <button class="debug-mini-btn" id="dbgShurik" type="button">К Шурику</button>
+        <button class="debug-mini-btn" id="dbgRefill" type="button">Налить какао</button>
+      </div>
+    </div>
+
+    <!-- ===== PIXEL-ART MAIN MENU ===== -->
+    <div class="modal-overlay clear-bg" id="menuOverlay">
+      <div class="px-card">
+        <div class="menu-title">РЕЙС 00:00</div>
+        <div class="menu-subtitle">Снежный экспресс</div>
+
+        <div class="menu-actions" id="menuMainBtns">
+          <button class="px-btn continue-btn" id="btnContinueSave" type="button" style="display:none;">▶ Продолжить путешествие</button>
+          <div class="save-meta" id="menuSaveMeta" style="display:none;"></div>
+          <button class="px-btn" id="btnStartJourney" type="button">★ Отправиться в путь</button>
+          <button class="px-btn secondary" id="btnMenuAudio" type="button">Звук: выкл</button>
+        </div>
+
+        <div class="menu-actions" id="menuModeBtns" style="display:none;">
+          <button class="px-btn" id="btnPlaySolo" type="button">Играть одному</button>
+          <button class="px-btn secondary" id="btnWaitCoop" type="button">Ждать второго игрока (кооп)</button>
+          <button class="px-btn secondary" id="btnBackToTitle" type="button">← Назад</button>
+        </div>
+
+        <div class="coop-wait-box" id="coopWaitBox">
+          <div style="color:#ffd978;font-weight:700;">КООПЕРАТИВ • КОМНАТЫ</div>
+          <div class="save-new-row" style="width:100%;">
+            <input class="px-input" id="roomCodeInput" type="text" maxlength="12" placeholder="Код (напр. SNOW-27)" style="text-transform:uppercase;">
+            <button class="px-btn" id="btnJoinByCode" type="button" style="width:auto;padding:6px 10px;font-size:0.75rem;">Войти</button>
+          </div>
+          <div style="font-size:0.7rem;color:#c7b4a4;align-self:flex-start;">Доступные комнаты на сервере:</div>
+          <div class="rooms-list" id="roomsList"></div>
+          <div id="coopActiveRoom" style="display:none;width:100%;">
+            <div style="font-size:0.72rem;">Твоя комната — передай код другу:</div>
+            <div class="room-code-pill" id="roomCodePill">SNOW-27</div>
+            <div id="coopWaitStatus" style="color:#ffd978;font-size:0.76rem;margin-bottom:6px;">Ожидание второго пассажира...</div>
+            <button class="px-btn" id="btnCoopStartNow" type="button">Войти на платформу</button>
+          </div>
+          <button class="px-btn secondary" id="btnCreateRoom" type="button">+ Создать новую комнату</button>
+          <button class="px-btn secondary" id="btnCoopCancel" type="button">← Назад</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ===== FRIEND LETTER MODAL (CHAPTER 4 & TRAIN MAILBOX) ===== -->
+    <div class="modal-overlay hidden" id="letterOverlay" style="z-index:42;">
+      <div class="px-card" style="max-width:440px; width:90%; text-align:left;">
+        <div class="menu-title" id="letterModalTitle" style="font-size:1.0rem; text-align:center; margin-bottom:6px;">✉️ Письмо напарнику</div>
+        <div class="menu-subtitle" id="letterModalHint" style="font-size:0.76rem; color:#e6d7c3; margin-bottom:10px; line-height:1.45; text-align:left;">
+          Напиши пару тёплых слов — в вагоне-ресторане это письмо будет ждать в синем почтовом ящике между столиками!
+        </div>
+        <textarea id="letterTextarea" class="px-input" maxlength="320" rows="5" placeholder="Привет! Спасибо за это волшебное новогоднее путешествие..." style="width:100%; box-sizing:border-box; min-height:92px; padding:8px; font-size:0.82rem; resize:none; margin-bottom:10px;"></textarea>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button id="btnLetterClose" class="px-btn secondary" type="button">Закрыть</button>
+          <button id="btnLetterSave" class="px-btn" type="button">Запечатать и отправить 💌</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAUSE MENU (KEY ESC) ===== -->
+    <div class="modal-overlay hidden" id="pauseOverlay">
+      <div class="px-card">
+        <div class="menu-title" style="font-size:1.1rem;">ПАУЗА</div>
+        <div class="menu-subtitle" id="pauseSubtitle">Пролог • Заснеженная платформа</div>
+        <div class="menu-actions">
+          <button class="px-btn" id="btnPauseResume" type="button">▶ Продолжить (Esc)</button>
+          <button class="px-btn secondary" id="btnPauseSave" type="button">Сохранить путешествие</button>
+          <button class="px-btn secondary" id="btnPauseLoad" type="button">Загрузить сохранение</button>
+          <button class="px-btn secondary" id="btnPauseWardrobe" type="button">Гардероб (шапка и шарф)</button>
+          <button class="px-btn secondary" id="btnPauseSwitch" type="button">Переключить героя: Пассажир 1</button>
+          <button class="px-btn secondary" id="btnPauseHelp" type="button">? Управление (H)</button>
+          <button class="px-btn secondary" id="btnPauseAudio" type="button">Звук: выкл</button>
+          <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;background:#191224;border:2px solid #594433;padding:5px 8px;font-size:0.76rem;color:#ffe7b3;">
+            <span id="pauseVolLabel">Громкость: 85%</span>
+            <input id="pauseVolumeSlider" type="range" min="0" max="100" value="85" style="width:120px;accent-color:#f2c14e;cursor:pointer;" />
+          </div>
+          <button class="px-btn secondary" id="btnPauseExit" type="button">Выйти в главное меню</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MULTI-FILE SAVES MODAL ===== -->
+    <div class="modal-overlay hidden" id="savesOverlay">
+      <div class="px-card saves-card">
+        <div class="menu-title" id="savesModalTitle" style="font-size:0.95rem;">СОХРАНЕНИЯ</div>
+        <div class="menu-subtitle" id="savesStorageInfo">Файлы сохранений</div>
+        <div class="save-new-row" id="saveNewRow" style="display:none;">
+          <input class="px-input" id="saveNameInput" type="text" maxlength="32" placeholder="Название (например: У какао с Борисом)">
+          <button class="px-btn" id="btnCreateNewSave" type="button" style="width:auto;padding:7px 11px;font-size:0.78rem;">+ Сохранить</button>
+        </div>
+        <div class="saves-list" id="savesList"></div>
+        <button class="px-btn secondary" id="btnSavesClose" type="button">← Назад</button>
+      </div>
+    </div>
+
+    <!-- ===== GOLDEN TICKET POPUP (CUTSCENE ITEM) ===== -->
+    <div class="modal-overlay hidden" id="ticketOverlay">
+      <div class="ticket-card">
+        <div class="menu-subtitle" style="margin:0;color:#ffd978;">Вы находите в кармане тёплый билет...</div>
+        <div class="golden-ticket">
+          <div class="ticket-head">★ РЕЙС 00:00 ★</div>
+          <div class="ticket-sub">СНЕЖНЫЙ ЭКСПРЕСС • ДО ПОЛУНОЧИ</div>
+        </div>
+        <button class="px-btn" id="btnTicketOk" type="button" style="width:auto;padding:7px 16px;">[1] Убрать билет в карман</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Pixel-Art Controls Panel (key H) -->
+    <div class="help-panel" id="helpPanel" role="dialog" aria-label="Управление">
+      <div class="help-head">
+        <span>[?] УПРАВЛЕНИЕ (H)</span>
+        <button class="dlg-close" id="helpClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="help-grid">
+        <div><kbd>WASD</kbd> / <kbd>←→↑↓</kbd></div><div>Прогулка (или клик по полу)</div>
+        <div><kbd>E</kbd> / <kbd>Пробел</kbd></div><div>Поговорить с персонажами</div>
+        <div><kbd>1</kbd>–<kbd>9</kbd></div><div>Выбрать ответ в диалоге</div>
+        <div><kbd>C</kbd></div><div>Отпить глоток (3 глотка)</div>
+        <div><kbd>F</kbd></div><div>Зажечь искры / чокнуться</div>
+        <div><kbd>Q</kbd></div><div>Зажать Q — прицелиться мышкой и кинуть снежок (на улице)</div>
+        <div><kbd>Esc</kbd></div><div>Пауза, сохранения и гардероб</div>
+      </div>
+      <div class="touch-pad">
+        <button class="pad-btn" id="padLeft" type="button" aria-label="Влево">◀</button>
+        <button class="pad-btn" id="padRight" type="button" aria-label="Вправо">▶</button>
+        <button class="pad-btn" id="padTalk" type="button">Поговорить (E)</button>
+        <button class="pad-btn" id="padSip" type="button">Глоток (C)</button>
+        <button class="pad-btn" id="padSpark" type="button">Искры (F)</button>
+        <button class="pad-btn" id="padSnow" type="button">Снежок (Q)</button>
+      </div>
+    </div>
+
+    <!-- Wardrobe Panel -->
+    <div class="wardrobe-panel" id="wardrobePanel">
+      <div class="wardrobe-head">
+        <span id="wardrobeTitle">Гардероб: Пассажир 1</span>
+        <button class="dlg-close" id="wardrobeClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div>
+        <div class="wardrobe-label">Шапка</div>
+        <div class="chip-row" id="hatChoices"></div>
+      </div>
+      <div>
+        <div class="wardrobe-label">Шарф</div>
+        <div class="chip-row" id="scarfChoices"></div>
+      </div>
+      <div>
+        <div class="wardrobe-label">Пальто</div>
+        <div class="chip-row" id="coatChoices"></div>
+      </div>
+    </div>
+
+    <!-- Dialogue -->
+    <div class="dialogue-box" id="dialogueBox" role="dialog" aria-live="polite">
+      <div class="dlg-header">
+        <div class="dlg-speaker" id="dlgSpeaker">Проводник Тимофей</div>
+        <button class="dlg-close" id="dlgClose" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="dlg-text" id="dlgText"></div>
+      <div class="dlg-choices" id="dlgChoices"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+    <!-- ===== CHAPTER 7 PIXEL PHOTOBOOTH MODAL ===== -->
+    <div class="modal-overlay hidden" id="photoOverlay">
+      <div class="menu-card" style="width:min(470px,94%); text-align:center;">
+        <div class="menu-title" style="font-size:16px; margin-bottom:6px;">📸 Пиксельная фотобудка</div>
+        <canvas id="photoCanvas" width="640" height="440" style="width:320px; height:220px; image-rendering:pixelated; border:3px solid #e6b85c; background:#0d1a38; display:block; margin:6px auto 10px;"></canvas>
+        <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:8px;">
+          <button class="debug-mini-btn" id="photoBgBtn" type="button">Фон: Театр</button>
+          <button class="debug-mini-btn" id="photoPropBtn" type="button">Реквизит: Короны</button>
+          <button class="debug-mini-btn" id="photoFrameBtn" type="button">Подпись: Лесной театр</button>
+          <button class="debug-mini-btn" id="photoSaveBtn" type="button" style="border-color:#ffd154; color:#ffd154;">Скачать PNG 📸</button>
+          <button class="debug-mini-btn" id="photoCloseBtn" type="button">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CHAPTER 8 PERSONAL WISH LANTERN MODAL (ONLY YOUR OWN WISHES!) ===== -->
+    <div class="modal-overlay hidden" id="wishOverlay">
+      <div class="menu-card" style="width:min(440px,92%); text-align:center;">
+        <div class="menu-title" style="font-size:16px; margin-bottom:6px;">🏮 Наш фонарик желаний (2027)</div>
+        <div style="font-size:0.75rem; color:#d8e4f5; margin-bottom:8px;">Выберите цвет огонька и впишите пожелание на 2027 год — на ёлке будут гореть только ваши фонарики.</div>
+        <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
+          <button class="debug-mini-btn" id="wishColGold" type="button" style="border-color:#ffd154; color:#ffd154;">Золотой</button>
+          <button class="debug-mini-btn" id="wishColRed" type="button" style="border-color:#ff6b81; color:#ff6b81;">Рубиновый</button>
+          <button class="debug-mini-btn" id="wishColCyan" type="button" style="border-color:#6ce6ff; color:#6ce6ff;">Бирюзовый</button>
+          <button class="debug-mini-btn" id="wishColPink" type="button" style="border-color:#ff99cc; color:#ff99cc;">Розовый</button>
+        </div>
+        <textarea id="wishTextarea" class="px-input" maxlength="160" rows="3" placeholder="Пусть в 2027 году у нас будет ещё больше тёплых вечеров..." style="width:100%; box-sizing:border-box; padding:8px; font-size:0.82rem; resize:none; margin-bottom:8px;"></textarea>
+        <div id="wishListBox" style="max-height:76px; overflow-y:auto; text-align:left; font-size:0.74rem; color:#ffe6a3; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:8px; justify-content:center;">
+          <button class="debug-mini-btn" id="wishHangBtn" type="button" style="border-color:#ffd154; color:#ffd154;">Повесить на ёлку 🏮</button>
+          <button class="debug-mini-btn" id="wishCloseBtn" type="button">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
