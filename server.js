@@ -300,6 +300,10 @@ server.on('upgrade', (req, socket) => {
           broadcast(room, { type: 'sled_sync', sled: data.sled }, playerId);
         } else if (data.type === 'letter_sync') {
           broadcast(room, { type: 'letter_sync', slot: p.slot, text: String(data.text || '').slice(0, 360) }, playerId);
+        } else if (data.type === 'coop_start') {
+          broadcast(room, { type: 'coop_start', code: String(data.code || '').slice(0, 24) }, playerId);
+        } else if (data.type === 'mg_start' && data.game) {
+          broadcast(room, { type: 'mg_start', game: String(data.game).slice(0, 32) }, playerId);
         } else if (data.type === 'chapter_code' && data.code) {
           broadcast(room, { type: 'chapter_code', code: String(data.code).slice(0, 24) }, playerId);
         } else if (data.type === 'quest_sync' && data.quest) {

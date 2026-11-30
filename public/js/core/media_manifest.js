@@ -18,7 +18,7 @@
 // - На Render.com (если вписать cdnBase ниже) все относительные пути "assets/..." автоматически пойдут через jsDelivr!
 // - Можно также вписать полную ссылку "https://cdn.jsdelivr.net/..." прямо в конкретное поле file — она сработает везде.
 export const MEDIA_CDN = {
-  cdnBase: "", // например: "https://cdn.jsdelivr.net/gh/логин/репо@main/public/"
+  cdnBase: "https://cdn.jsdelivr.net/gh/KhandamovA/snowexpress@main/public/",
   useCdnOnLocalhost: false,
 };
 
@@ -193,6 +193,12 @@ export const MEDIA_MANIFEST = {
       volume: 0.35,
       where: "Глава 8 — Смотровая башня и терраса с небесными фонариками",
       what: "Тихая романтичная музыка на смотровой площадке",
+    },
+    ch8_platform934: {
+      file: null, // например: "assets/audio/bgm_ch8_platform934.mp3"
+      volume: 0.36,
+      where: "Глава 8 — Секретная Платформа 9¾ и станция Хогсмид",
+      what: "Волшебная зимняя музыка тайной платформы с видом на Хогвартс",
     },
     fireworks: {
       file: null,

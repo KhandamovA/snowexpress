@@ -50,6 +50,7 @@ export function createCoopClient(callbacks) {
         partnerConnected = false;
         if (callbacks.onPartnerLeave) callbacks.onPartnerLeave();
       } else if (msg.type === "player_move" && msg.player.id !== myId) {
+        if (msg.player.scene) partnerScene = msg.player.scene;
         if (callbacks.onPartnerMove) callbacks.onPartnerMove(msg.player);
       } else if (msg.type === "player_wardrobe" && msg.id !== myId) {
         if (callbacks.onPartnerWardrobe) callbacks.onPartnerWardrobe(msg);
@@ -83,6 +84,10 @@ export function createCoopClient(callbacks) {
         if (callbacks.onSledSync) callbacks.onSledSync(msg.sled);
       } else if (msg.type === "letter_sync") {
         if (callbacks.onLetterSync) callbacks.onLetterSync(msg);
+      } else if (msg.type === "coop_start") {
+        if (callbacks.onCoopStart) callbacks.onCoopStart(msg.code || "");
+      } else if (msg.type === "mg_start" && msg.game) {
+        if (callbacks.onMgStart) callbacks.onMgStart(msg.game);
       } else if (msg.type === "chapter_code" && msg.code) {
         if (callbacks.onChapterCode) callbacks.onChapterCode(msg.code);
       } else if (msg.type === "quest_sync" && msg.quest) {

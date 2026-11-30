@@ -389,15 +389,59 @@ const coop = createCoopClient({
       tPl.hat = pl.hat; tPl.scarf = pl.scarf; tPl.coat = pl.coat;
       tPl.drink = pl.drink; tPl.sipsLeft = pl.sipsLeft;
     }
+    const isHost = activeIdx === 0;
     const st = document.getElementById("coopWaitStatus");
-    if (st) st.textContent = msg.players.length >= 2 ? "Второй пассажир подключился! Можно ехать!" : "Ожидание второго пассажира...";
+    const btnStart = document.getElementById("btnCoopStartNow");
+    const codeInp = document.getElementById("coopChapterCodeInput");
+    if (btnStart) btnStart.style.display = isHost ? "" : "none";
+    if (codeInp) {
+      codeInp.style.display = isHost ? "" : "none";
+      if (codeInp.previousElementSibling) codeInp.previousElementSibling.style.display = isHost ? "" : "none";
+    }
+    if (st) {
+      if (isHost) {
+        st.textContent = msg.players.length >= 2
+          ? "Второй пассажир подключился! Нажмите «Войти в игру» ✨"
+          : "Ожидание второго пассажира... (вы хост)";
+      } else {
+        st.textContent = "Подключено к комнате! Ждём, пока хост нажмёт «Войти в игру»...";
+      }
+    }
+    if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
   },
   onPartnerJoin(pl) {
     const tPl = players[pl.slot];
     tPl.x = pl.x; tPl.y = pl.y; tPl.hat = pl.hat; tPl.scarf = pl.scarf; tPl.coat = pl.coat;
     const st = document.getElementById("coopWaitStatus");
-    if (st) st.textContent = "Второй пассажир подключился! Входим...";
-    if (screenState === "menu") startNewJourney(false);
+    if (st) {
+      st.textContent = activeIdx === 0
+        ? "Второй пассажир подключился! Нажмите «Войти в игру» ✨"
+        : "Подключено! Ждём, пока хост начнёт игру...";
+    }
+    audio.chime(783.99, 0.16);
+    if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
+  },
+  onPartnerLeave() {
+    const st = document.getElementById("coopWaitStatus");
+    if (st && screenState === "menu") st.textContent = "Второй пассажир отключился. Ожидание...";
+    if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
+    if (screenState === "play") hud.showToast("Напарник временно отключился");
+  },
+  onPartnerScene() {
+    if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
+  },
+  onCoopStart(code) {
+    clearInterval(roomsPollTimer);
+    soloMode = false;
+    if (code && typeof applyChapterCode === "function") {
+      applyChapterCode(code, true);
+    } else {
+      startNewJourney(false);
+    }
+  },
+  onMgStart(gameId) {
+    hud.closeDialogue();
+    if (typeof launchCoopMinigame === "function") launchCoopMinigame(gameId, true);
   },
   onPartnerMove(pl) {
     const tPl = players[pl.slot];
@@ -459,11 +503,14 @@ const coop = createCoopClient({
     }
   },
   onMgScore(msg) {
-    marshmallowGame.setPartnerScore(msg.score);
-    shootingGame.setPartnerScore(msg.score);
-    fishingGame.setPartnerScore(msg.score);
-    bubblesGame.setPartnerScore(msg.score);
-    orchestraGame.setPartnerScore(msg.score);
+    if (marshmallowGame.setPartnerScore) marshmallowGame.setPartnerScore(msg.score);
+    if (shootingGame.setPartnerScore) shootingGame.setPartnerScore(msg.score);
+    if (postGame && postGame.setPartnerScore) postGame.setPartnerScore(msg.score);
+    if (curlingGame && curlingGame.setPartnerScore) curlingGame.setPartnerScore(msg.score);
+    if (fishingGame.setPartnerScore) fishingGame.setPartnerScore(msg.score);
+    if (bubblesGame.setPartnerScore) bubblesGame.setPartnerScore(msg.score);
+    if (orchestraGame.setPartnerScore) orchestraGame.setPartnerScore(msg.score);
+    if (fireworksGame && fireworksGame.setPartnerScore) fireworksGame.setPartnerScore(msg.score);
   },
   onRoomSaved(msg) {
     saveManager.fetchSavesList();
@@ -507,6 +554,7 @@ const cutscene = createCutsceneEngine({
   onSceneSwitch: (sceneName, entrySide) => {
     switchScene(sceneName, false, entrySide);
     coop.send({ type: "scene", scene: sceneName });
+  if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
   },
   audio,
 });
@@ -1637,17 +1685,26 @@ document.getElementById("btnCoopCancel").addEventListener("click", () => {
   document.getElementById("menuModeBtns").style.display = "flex";
 });
 document.getElementById("btnCoopStartNow").addEventListener("click", () => {
+  if (activeIdx !== 0 && coop.hasPartner()) {
+    hud.showToast("Ждём, пока хост нажмёт «Войти в игру»!");
+    return;
+  }
+  clearInterval(roomsPollTimer);
   const inp = document.getElementById("coopChapterCodeInput");
   const raw = inp ? inp.value.trim() : "";
+  soloMode = false;
   if (raw) {
-    soloMode = false;
-    if (!applyChapterCode(raw, false)) {
+    const entry = findChapterEntry(raw);
+    if (!entry) {
       audio.chime(260, 0.14);
       hud.showToast("Неизвестный код главы! Пример: CH1-BAKERY, CH3-LIGHT, CH8-0000");
       return;
     }
+    coop.send({ type: "coop_start", code: entry.code });
+    applyChapterCode(entry.code, true);
     return;
   }
+  coop.send({ type: "coop_start", code: "" });
   startNewJourney(false);
 });
 document.getElementById("btnMenuAudio").addEventListener("click", () => audio.toggle());
@@ -2034,20 +2091,81 @@ document.getElementById("dbgRefill").addEventListener("click", () => {
 
 // Actions
 
+function syncPartnerVisibility() {
+  if (soloMode) {
+    players[0].hidden = false;
+    players[1].hidden = false;
+    return;
+  }
+  const otherIdx = 1 - activeIdx;
+  players[activeIdx].hidden = false;
+  players[otherIdx].hidden = !coop.hasPartner() || (coop.getPartnerScene() !== currentSceneName);
+}
+
 function requirePartnerHere() {
   if (!soloMode && coop.hasPartner() && coop.getPartnerScene() !== currentSceneName) {
-    hud.showToast("Позовите своего друга! Важный разговор нужно начать вместе в одной локации.");
+    hud.showToast("Позовите второго игрока в эту локацию, чтобы продолжить сюжет!");
     audio.chime(330, 0.16);
     return false;
   }
   return true;
 }
 
+function requirePartnerNearbyForMinigame() {
+  if (soloMode || !coop.hasPartner() || debugMode) return true;
+  if (coop.getPartnerScene() !== currentSceneName) {
+    hud.showToast("Позовите второго игрока в эту локацию, чтобы начать мини-игру вдвоём!");
+    audio.chime(330, 0.16);
+    return false;
+  }
+  const dist = Math.hypot(players[0].x - players[1].x, players[0].y - players[1].y);
+  if (dist > 95) {
+    hud.showToast("Подойдите ближе друг к другу, чтобы начать мини-игру вдвоём!");
+    audio.chime(330, 0.16);
+    return false;
+  }
+  return true;
+}
+
+const COOP_MINIGAMES = {};
+function registerCoopMinigame(id, gameObj, remoteLauncher) {
+  if (!gameObj || typeof gameObj.start !== "function" || gameObj._coopWrapped) return;
+  const rawStart = gameObj.start.bind(gameObj);
+  gameObj._rawStart = rawStart;
+  gameObj._coopWrapped = true;
+  COOP_MINIGAMES[id] = { gameObj, rawStart, remoteLauncher };
+  gameObj.start = (...args) => {
+    if (!requirePartnerNearbyForMinigame()) return false;
+    if (!soloMode && coop.hasPartner()) {
+      coop.send({ type: "mg_start", game: id });
+    }
+    return rawStart(...args);
+  };
+}
+
+function launchCoopMinigame(id, fromRemote = false) {
+  const entry = COOP_MINIGAMES[id];
+  if (!entry) return false;
+  if (!fromRemote && !requirePartnerNearbyForMinigame()) return false;
+  return entry.remoteLauncher(entry.rawStart);
+}
+
+registerCoopMinigame("marshmallows", marshmallowGame, (fn) => fn(false, activeIdx));
+registerCoopMinigame("shooting",     shootingGame,    (fn) => fn(false));
+registerCoopMinigame("lighthouse",   lighthouseGame,  (fn) => fn(false, players));
+registerCoopMinigame("post",         postGame,        (fn) => fn(false));
+registerCoopMinigame("curling",      curlingGame,     (fn) => fn(false));
+registerCoopMinigame("fishing",      fishingGame,     (fn) => fn(false));
+registerCoopMinigame("bubbles",      bubblesGame,     (fn) => fn(false));
+registerCoopMinigame("orchestra",    orchestraGame,   (fn) => fn(false));
+registerCoopMinigame("fireworks",    fireworksGame,   (fn) => { audio.setBgmTrack("fireworks"); fn(); });
+
 function syncQuest() {
   coop.send({ type: "quest_sync", quest });
 }
 
 function openImportantDialogue(speaker, text, choices, pos = "bottom") {
+  if (!requirePartnerHere()) return;
   const labels = (choices || []).map((c) => c.label);
   coop.send({ type: "sync_dlg", payload: { kind: "open", speaker, text, labels, pos } });
   const wrapped = (choices || []).map((c, idx) => ({
@@ -3848,6 +3966,7 @@ document.getElementById("padSnow").addEventListener("click", () => {
 // Main loop
 let lastTime = performance.now();
 function update(dt, t) {
+  if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
   if (debugMode) {
     const p = players[activeIdx];
     document.getElementById("debugInfo").textContent =

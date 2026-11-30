@@ -38,6 +38,8 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
   }
 
   function closeDialogue() {
+    observerMode = false;
+    const _cb = document.getElementById("dlgClose"); if (_cb) _cb.style.visibility = "";
     dialogueOpen = false;
     dlgBox.classList.remove("open");
     if (cutsceneDoneCb) {
@@ -171,6 +173,8 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
 
   // Flexible scripted/quest dialogue (choices: [{ label, onPick }])
   function openDynamicDialogue(speaker, text, choices, pos = "bottom") {
+    observerMode = false;
+    const _cb = document.getElementById("dlgClose"); if (_cb) _cb.style.visibility = "";
     dlgBox.classList.toggle("pos-top", pos === "top");
     dialogueOpen = true;
     cutsceneDoneCb = null;
@@ -190,18 +194,24 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
   }
 
 
-  // Observer view for important synced co-op dialogues (partner sees dialogue & chosen answer live!)
+  let observerMode = false;
+  // Observer view for important synced co-op dialogues (partner sees dialogue & ALL choices live, but cannot click!)
   function openObserverDialogue(speaker, text, labels, pos = "bottom") {
+    observerMode = true;
     dlgBox.classList.toggle("pos-top", pos === "top");
     dialogueOpen = true;
     cutsceneDoneCb = null;
-    dlgSpeaker.textContent = speaker + " • (друг выбирает ответ...)";
+    dlgSpeaker.textContent = speaker + " • (выбирает напарник...)";
     dlgText.textContent = text;
     dlgChoices.innerHTML = "";
+    const closeBtn = document.getElementById("dlgClose");
+    if (closeBtn) closeBtn.style.visibility = "hidden";
     audio.chime(493.88, 0.12);
     (labels || []).forEach((lbl, idx) => {
       const b = makeChoiceBtn(idx + 1, lbl, () => {});
       b.disabled = true;
+      b.style.opacity = "0.72";
+      b.style.cursor = "not-allowed";
       dlgChoices.appendChild(b);
     });
     dlgBox.classList.add("open");
@@ -216,9 +226,9 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
   }
 
   function pickDialogueChoiceByNumber(num) {
-    if (!dialogueOpen) return false;
+    if (!dialogueOpen || observerMode) return false;
     const btns = dlgChoices.querySelectorAll(".choice-btn");
-    if (btns[num - 1]) {
+    if (btns[num - 1] && !btns[num - 1].disabled) {
       btns[num - 1].click();
       return true;
     }
@@ -400,6 +410,7 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
   return {
     showToast,
     isDialogueOpen: () => dialogueOpen,
+    isObserverDialogue: () => observerMode,
     closeDialogue,
     showCutsceneSay,
     openNpcDialogue,
