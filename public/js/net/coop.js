@@ -83,6 +83,8 @@ export function createCoopClient(callbacks) {
         if (callbacks.onSledSync) callbacks.onSledSync(msg.sled);
       } else if (msg.type === "letter_sync") {
         if (callbacks.onLetterSync) callbacks.onLetterSync(msg);
+      } else if (msg.type === "chapter_code" && msg.code) {
+        if (callbacks.onChapterCode) callbacks.onChapterCode(msg.code);
       } else if (msg.type === "quest_sync" && msg.quest) {
         if (callbacks.onQuestSync) callbacks.onQuestSync(msg.quest);
       } else if (msg.type === "room_saved") {

@@ -27,6 +27,7 @@ export function createCh8HallScene(getQuest) {
     cinemaVideoBroken = false;
     cinemaVideoSrc = cfg.file;
     const v = document.createElement("video");
+    if (/^https?:\/\//i.test(cfg.file)) v.crossOrigin = "anonymous";
     v.src = cfg.file;
     v.loop = cfg.loop !== false;
     v.playsInline = true;

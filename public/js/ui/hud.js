@@ -289,6 +289,7 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
     const btnCont = document.getElementById("btnContinueSave");
     const meta = document.getElementById("menuSaveMeta");
     const btnPauseLoad = document.getElementById("btnPauseLoad");
+    if (!btnCont || !meta || !btnPauseLoad) return;
     if (latest) {
       btnCont.style.display = "block";
       meta.style.display = "block";

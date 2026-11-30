@@ -432,6 +432,9 @@ const coop = createCoopClient({
       hud.closeDialogue();
     }
   },
+  onChapterCode(code) {
+    if (typeof applyChapterCode === "function") applyChapterCode(code, true);
+  },
   onQuestSync(remoteQuest) {
     Object.assign(quest, remoteQuest);
   },
@@ -1417,6 +1420,8 @@ function setPaused(val) {
   if (screenState !== "game") return;
   paused = val;
   document.getElementById("pauseOverlay").classList.toggle("hidden", !paused);
+  const copyBtn = document.getElementById("btnPauseCopyCode");
+  if (copyBtn && paused) copyBtn.textContent = "📋 Код главы: " + getCurrentChapterCode();
   if (paused) {
     hud.toggleHelp(false);
     hud.toggleWardrobe(false);
@@ -1447,10 +1452,102 @@ function toggleDebug() {
   audio.chime(debugMode ? 880 : 440, 0.08);
 }
 
+// ===== CHAPTER CONTINUATION CODES (instead of file saves — works everywhere incl. Render.com!) =====
+const CHAPTER_CODES = [
+  { code: "CH0-START",   ch: 0, scene: "prologue",        label: "Пролог — Заснеженная платформа",            aliases: ["CH0", "0", "ПРОЛОГ"] },
+  { code: "CH1-BAKERY",  ch: 1, scene: "ch1_lane",        label: "Глава 1 — Пряничный переулок",              aliases: ["CH1", "1", "ГЛАВА1"] },
+  { code: "CH2-FAIR",    ch: 2, scene: "ch2_fair",        label: "Глава 2 — Ночная ярмарка",                  aliases: ["CH2", "2", "ГЛАВА2"] },
+  { code: "CH3-LIGHT",   ch: 3, scene: "ch3_pass",        label: "Глава 3 — Снежный маяк на перевале",        aliases: ["CH3", "3", "ГЛАВА3"] },
+  { code: "CH4-POST",    ch: 4, scene: "ch4_post_yard",   label: "Глава 4 — Почтовое отделение «Снежинка»",   aliases: ["CH4", "4", "ГЛАВА4"] },
+  { code: "CH5-ONSEN",   ch: 5, scene: "ch5_springs",     label: "Глава 5 — Горячие источники",               aliases: ["CH5", "5", "ГЛАВА5"] },
+  { code: "CH6-PORT",    ch: 6, scene: "ch6_port",        label: "Глава 6 — Замёрзший порт «Тихая бухта»",    aliases: ["CH6", "6", "ГЛАВА6"] },
+  { code: "CH7-THEATER", ch: 7, scene: "ch7_theater",     label: "Глава 7 — Лесной театр под открытым небом", aliases: ["CH7", "7", "ГЛАВА7"] },
+  { code: "CH8-0000",    ch: 8, scene: "ch8_station",     label: "Глава 8 — Конечная «Станция 00:00»",        aliases: ["CH8", "8", "ГЛАВА8", "0000"] },
+  { code: "CH8-934",     ch: 9, scene: "ch8_platform934", label: "Секретная Платформа 9¾",                    aliases: ["934", "9¾", "ХОГВАРТС"] },
+];
+
+function getCurrentChapterCode() {
+  if (currentSceneName === "prologue") return "CH0-START";
+  if (currentSceneName === "ch1_lane" || currentSceneName === "ch1_bakery" || currentSceneName === "ch1_toyshop") return "CH1-BAKERY";
+  if (currentSceneName === "ch2_fair") return "CH2-FAIR";
+  if (currentSceneName === "ch3_pass" || currentSceneName === "ch3_lighthouse") return "CH3-LIGHT";
+  if (currentSceneName === "ch4_post_yard" || currentSceneName === "ch4_post_office") return "CH4-POST";
+  if (currentSceneName === "ch5_springs") return "CH5-ONSEN";
+  if (currentSceneName === "ch6_port" || currentSceneName === "ch6_deck" || currentSceneName === "ch6_cabin") return "CH6-PORT";
+  if (currentSceneName === "ch7_theater" || currentSceneName === "ch7_balloon") return "CH7-THEATER";
+  if (currentSceneName === "ch8_platform934") return "CH8-934";
+  if (currentSceneName.startsWith("ch8_")) return "CH8-0000";
+  if (quest.ch7Completed) return "CH8-0000";
+  if (quest.ch6Completed) return "CH7-THEATER";
+  if (quest.ch5Completed) return "CH6-PORT";
+  if (quest.ch4Completed) return "CH5-ONSEN";
+  if (quest.ch3Completed) return "CH4-POST";
+  if (quest.ch2Completed) return "CH3-LIGHT";
+  if (quest.ch1Completed) return "CH2-FAIR";
+  return "CH1-BAKERY";
+}
+
+function findChapterEntry(raw) {
+  const norm = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!norm) return null;
+  return CHAPTER_CODES.find((c) => c.code === norm || c.aliases.includes(norm)) || null;
+}
+
+function copyTextToClipboard(text) {
+  if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+    });
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (_) {}
+  document.body.removeChild(ta);
+  return Promise.resolve();
+}
+
+function applyChapterCode(rawCode, fromRemote = false) {
+  const entry = findChapterEntry(rawCode);
+  if (!entry) return false;
+  cutscene.stop(); hud.closeDialogue(); closePhotobooth();
+  spyglassViewOpen = false; deckSpyglassViewOpen = false;
+  quest.ch1Completed = entry.ch >= 2;
+  quest.ch2Completed = entry.ch >= 3;
+  quest.ch2PenguinHatUnlocked = entry.ch >= 3;
+  quest.ch3Completed = entry.ch >= 4;
+  quest.ch4Completed = entry.ch >= 5;
+  quest.ch4PostalHatUnlocked = entry.ch >= 5;
+  quest.ch5Completed = entry.ch >= 6;
+  quest.ch6Completed = entry.ch >= 7;
+  quest.ch7Completed = entry.ch >= 8;
+  const orns = [];
+  if (entry.ch >= 2) orns.push("Пряничная звёздочка");
+  if (entry.ch >= 3) orns.push("Снежный шар-карусель");
+  if (entry.ch >= 4) orns.push("Маячок-фонарик");
+  if (entry.ch >= 5) orns.push("Сургучная звёздочка");
+  if (entry.ch >= 6) orns.push("Мандаринка Юдзу");
+  if (entry.ch >= 7) orns.push("Полярный фонарик");
+  if (entry.ch >= 8) orns.push("Воздушный шарик");
+  quest.ornaments = orns;
+  if (entry.ch === 0) {
+    startNewJourney(soloMode);
+  } else {
+    enterGameUI(soloMode);
+    switchScene(entry.scene, false);
+  }
+  hud.renderWardrobeUI();
+  if (!fromRemote && !soloMode) {
+    syncQuest();
+    coop.send({ type: "chapter_code", code: entry.code });
+  }
+  hud.showToast("Перешли к главе: " + entry.label + " ✨");
+  return true;
+}
+
 // Main Menu bindings
-document.getElementById("btnContinueSave").addEventListener("click", () => {
-  hud.openSavesModal("load", "menu", () => {});
-});
 document.getElementById("btnStartJourney").addEventListener("click", () => {
   document.getElementById("menuMainBtns").style.display = "none";
   document.getElementById("menuModeBtns").style.display = "flex";
@@ -1460,7 +1557,20 @@ document.getElementById("btnBackToTitle").addEventListener("click", () => {
   document.getElementById("menuModeBtns").style.display = "none";
   document.getElementById("menuMainBtns").style.display = "flex";
 });
-document.getElementById("btnPlaySolo").addEventListener("click", () => startNewJourney(true));
+document.getElementById("btnPlaySolo").addEventListener("click", () => {
+  const inp = document.getElementById("soloChapterCodeInput");
+  const raw = inp ? inp.value.trim() : "";
+  if (raw) {
+    soloMode = true;
+    if (!applyChapterCode(raw, false)) {
+      audio.chime(260, 0.14);
+      hud.showToast("Неизвестный код главы! Пример: CH1-BAKERY, CH3-LIGHT, CH8-0000");
+      return;
+    }
+    return;
+  }
+  startNewJourney(true);
+});
 let roomsPollTimer = null;
 async function refreshRoomsList() {
   const listEl = document.getElementById("roomsList");
@@ -1526,15 +1636,32 @@ document.getElementById("btnCoopCancel").addEventListener("click", () => {
   document.getElementById("coopActiveRoom").style.display = "none";
   document.getElementById("menuModeBtns").style.display = "flex";
 });
-document.getElementById("btnCoopStartNow").addEventListener("click", () => startNewJourney(false));
+document.getElementById("btnCoopStartNow").addEventListener("click", () => {
+  const inp = document.getElementById("coopChapterCodeInput");
+  const raw = inp ? inp.value.trim() : "";
+  if (raw) {
+    soloMode = false;
+    if (!applyChapterCode(raw, false)) {
+      audio.chime(260, 0.14);
+      hud.showToast("Неизвестный код главы! Пример: CH1-BAKERY, CH3-LIGHT, CH8-0000");
+      return;
+    }
+    return;
+  }
+  startNewJourney(false);
+});
 document.getElementById("btnMenuAudio").addEventListener("click", () => audio.toggle());
 
 // Pause & Saves bindings
 document.getElementById("btnCornerPause").addEventListener("click", () => setPaused(!paused));
 document.getElementById("btnCornerHelp").addEventListener("click", () => hud.toggleHelp());
 document.getElementById("btnPauseResume").addEventListener("click", () => setPaused(false));
-document.getElementById("btnPauseSave").addEventListener("click", () => hud.openSavesModal("save", "pause"));
-document.getElementById("btnPauseLoad").addEventListener("click", () => hud.openSavesModal("load", "pause"));
+document.getElementById("btnPauseCopyCode").addEventListener("click", () => {
+  const code = getCurrentChapterCode();
+  copyTextToClipboard(code);
+  audio.chime(783.99, 0.16);
+  hud.showToast("Код «" + code + "» скопирован! Введите его в кооперативе, чтобы продолжить ✨");
+});
 document.getElementById("btnCreateNewSave").addEventListener("click", async () => {
   const inp = document.getElementById("saveNameInput");
   await saveManager.saveToFile(inp.value, null);
