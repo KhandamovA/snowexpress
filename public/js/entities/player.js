@@ -50,6 +50,14 @@ function drawPlayerMug(px, x, y, drinkName, flip) {
     px(rx + 1, ry + 1, 3, 1, PAL.amber);
     // Tiny cinnamon stick peeking out
     px(rx + 3, ry - 1, 1, 2, PAL.wood1);
+  } else if (drinkName && drinkName.includes("зефир")) {
+    px(flip ? rx + 5 : rx - 1, ry + 2, 1, 2, PAL.ink);
+    px(rx, ry, 5, 6, PAL.ink);
+    px(rx + 1, ry + 1, 3, 4, PAL.berry2);
+    px(rx + 1, ry + 1, 3, 1, PAL.cocoa);
+    // Flat 2D pixel marshmallow cubes on top
+    px(rx + 1, ry - 1, 1, 1, "#ffffff");
+    px(rx + 3, ry - 1, 1, 1, PAL.cream);
   } else {
     px(flip ? rx + 5 : rx - 1, ry + 2, 1, 2, PAL.ink);
     px(rx, ry, 5, 6, PAL.ink);

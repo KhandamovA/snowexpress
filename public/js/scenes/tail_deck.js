@@ -53,7 +53,7 @@ export function createTailDeckScene(getQuest) {
   function triggerSantaFlyby(force = false) {
     if (santa !== null) return false; // Already flying — 5% chance disabled until Santa finishes!
     if (!force && Math.random() >= 0.05) return false;
-    const baseY = 10 + Math.random() * 26;
+    const baseY = 34 + Math.random() * 18;
     santa = {
       x: -44,
       baseY,
@@ -280,6 +280,7 @@ export function createTailDeckScene(getQuest) {
     if (santa) {
       const sx = Math.floor(santa.x);
       const syS = Math.floor(santa.y);
+      R.drawSoftGlow(sx + 18, syS + 4, 22, "rgba(255, 224, 130, 0.20)", true);
       const gallop = Math.sin(t * 9) > 0 ? 1 : 0;
       const santaMat = [
         "...........................s..s....s..s..",
@@ -298,7 +299,7 @@ export function createTailDeckScene(getQuest) {
         for (let c = 0; c < row.length; c++) {
           const ch = row[c];
           if (ch === ".") continue;
-          const col = ch === "R" ? PAL.berry2 : (ch === "g" ? PAL.gold : PAL.pineFar);
+          const col = ch === "R" ? PAL.berry2 : (ch === "g" ? PAL.gold : "#d8e6f7");
           const oy = (c > 24 && r >= 6) ? gallop : 0;
           spx(sx + c, syS + r + oy, 1, 1, col);
         }

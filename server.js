@@ -131,10 +131,31 @@ function decodeWsFrames(buffer) {
 }
 
 const rooms = new Map();
+const roomMeta = new Map();
+const RECONNECT_GRACE_MS = 5 * 60 * 1000;
+
+function pruneReserved(code) {
+  const meta = roomMeta.get(code);
+  if (!meta) return;
+  const now = Date.now();
+  for (const [tok, rec] of meta.reserved.entries()) {
+    if (now > rec.expiresAt) meta.reserved.delete(tok);
+  }
+  const rMap = rooms.get(code);
+  if ((!rMap || rMap.size === 0) && meta.reserved.size === 0) {
+    rooms.delete(code);
+    roomMeta.delete(code);
+  }
+}
+
 function getRoom(code) {
-  const norm = (code || 'SNOW-26').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12) || 'SNOW-26';
+  const norm = (code || 'SNOW-27').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12) || 'SNOW-27';
   if (!rooms.has(norm)) rooms.set(norm, new Map());
-  return { code: norm, players: rooms.get(norm) };
+  if (!roomMeta.has(norm)) roomMeta.set(norm, { started: false, scene: 'prologue', quest: null, reserved: new Map() });
+  pruneReserved(norm);
+  if (!rooms.has(norm)) rooms.set(norm, new Map());
+  if (!roomMeta.has(norm)) roomMeta.set(norm, { started: false, scene: 'prologue', quest: null, reserved: new Map() });
+  return { code: norm, players: rooms.get(norm), meta: roomMeta.get(norm) };
 }
 function sendJson(socket, obj) {
   if (!socket.destroyed) { try { socket.write(encodeWsFrame(JSON.stringify(obj))); } catch (_) {} }
@@ -158,10 +179,13 @@ const server = http.createServer(async (req, res) => {
 
   if (urlPath === '/api/rooms' && req.method === 'GET') {
     const list = [];
-    for (const [code, rMap] of rooms.entries()) {
-      if (rMap.size === 0) continue;
-      const first = [...rMap.values()][0];
-      list.push({ code, count: rMap.size, max: 2, scene: first?.scene || 'prologue' });
+    for (const [code, rMap] of [...rooms.entries()]) {
+      pruneReserved(code);
+      const cur = rooms.get(code);
+      const meta = roomMeta.get(code);
+      if (!cur || (cur.size === 0 && (!meta || meta.reserved.size === 0))) continue;
+      const first = [...cur.values()][0];
+      list.push({ code, count: cur.size, max: 2, scene: first?.scene || meta?.scene || 'prologue', started: Boolean(meta?.started) });
     }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ rooms: list }));
@@ -216,7 +240,7 @@ server.on('upgrade', (req, socket) => {
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
 
   const playerId = crypto.randomBytes(6).toString('hex');
-  let roomCode = null, room = null, buf = Buffer.alloc(0);
+  let roomCode = null, room = null, meta = null, buf = Buffer.alloc(0);
 
   socket.on('data', (chunk) => {
     buf = Buffer.concat([buf, chunk]);
@@ -230,14 +254,54 @@ server.on('upgrade', (req, socket) => {
 
       if (data.type === 'join') {
         const r = getRoom(data.room);
-        roomCode = r.code; room = r.players;
+        roomCode = r.code; room = r.players; meta = r.meta;
+        const clientToken = data.token ? String(data.token).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) : '';
+        let reconnected = false;
+        let restored = null;
+        let slot = null;
+
+        // If same token still has a stale ghost socket, drop the ghost cleanly first
+        if (clientToken) {
+          for (const [oldId, oldP] of [...room.entries()]) {
+            if (oldP.token === clientToken) {
+              restored = ser(oldP);
+              slot = oldP.slot;
+              reconnected = true;
+              room.delete(oldId);
+              try { oldP.socket.destroy(); } catch (_) {}
+              break;
+            }
+          }
+          if (!reconnected && meta.reserved.has(clientToken)) {
+            const rec = meta.reserved.get(clientToken);
+            meta.reserved.delete(clientToken);
+            if (![...room.values()].some((p) => p.slot === rec.slot)) {
+              restored = rec.player;
+              slot = rec.slot;
+              reconnected = true;
+            }
+          }
+        }
+
         const used = new Set([...room.values()].map(p => p.slot));
-        const slot = used.has(0) ? 1 : 0;
+        if (slot === null) {
+          if (used.size >= 2) {
+            sendJson(socket, { type: 'room_full', room: roomCode });
+            roomCode = null; room = null; meta = null;
+            continue;
+          }
+          const reservedSlots = new Set([...meta.reserved.values()].map((rec) => rec.slot));
+          if (!used.has(0) && !reservedSlots.has(0)) slot = 0;
+          else if (!used.has(1) && !reservedSlots.has(1)) slot = 1;
+          else slot = used.has(0) ? 1 : 0;
+        }
+
         const latestRoomSave = listSaveFiles().find((s) => !s.soloMode && s.roomCode === roomCode);
-        const saved = latestRoomSave?.players?.[slot];
+        const saved = restored || latestRoomSave?.players?.[slot];
         const player = {
           id: playerId,
-          name: String(data.name || (slot === 0 ? 'Пассажир 1' : 'Пассажир 2')).slice(0, 18),
+          token: clientToken,
+          name: String(data.name || saved?.name || (slot === 0 ? 'Пассажир 1' : 'Пассажир 2')).slice(0, 18),
           slot,
           x: saved?.x ?? (slot === 0 ? 78 : 108),
           y: saved?.y ?? 126,
@@ -248,11 +312,21 @@ server.on('upgrade', (req, socket) => {
           coat: saved?.coat ?? (slot === 0 ? 'mustard' : 'berry'),
           drink: saved?.drink ?? null,
           sipsLeft: saved?.sipsLeft ?? 0,
-          scene: saved?.scene ?? 'prologue',
+          scene: saved?.scene ?? meta.scene ?? 'prologue',
           socket,
         };
         room.set(playerId, player);
-        sendJson(socket, { type: 'welcome', id: playerId, room: roomCode, players: [...room.values()].map(ser), hasSave: Boolean(latestRoomSave) });
+        sendJson(socket, {
+          type: 'welcome',
+          id: playerId,
+          room: roomCode,
+          players: [...room.values()].map(ser),
+          hasSave: Boolean(latestRoomSave),
+          reconnected,
+          roomStarted: Boolean(meta.started),
+          roomScene: meta.scene || 'prologue',
+          roomQuest: meta.quest || null,
+        });
         broadcast(room, { type: 'player_join', player: ser(player) }, playerId);
       } else if (room && room.has(playerId)) {
         const p = room.get(playerId);
@@ -278,6 +352,7 @@ server.on('upgrade', (req, socket) => {
           broadcast(room, { type: 'partner_scene', id: playerId, slot: p.slot, scene: p.scene }, playerId);
         } else if (data.type === 'scene_force') {
           const sc = String(data.scene || 'prologue').slice(0, 24);
+          if (meta) meta.scene = sc;
           for (const pl of room.values()) pl.scene = sc;
           broadcast(room, { type: 'scene_change', scene: sc, entrySide: data.entrySide || null }, playerId);
         } else if (data.type === 'sync_dlg') {
@@ -301,12 +376,14 @@ server.on('upgrade', (req, socket) => {
         } else if (data.type === 'letter_sync') {
           broadcast(room, { type: 'letter_sync', slot: p.slot, text: String(data.text || '').slice(0, 360) }, playerId);
         } else if (data.type === 'coop_start') {
+          if (meta) meta.started = true;
           broadcast(room, { type: 'coop_start', code: String(data.code || '').slice(0, 24) }, playerId);
         } else if (data.type === 'mg_start' && data.game) {
           broadcast(room, { type: 'mg_start', game: String(data.game).slice(0, 32) }, playerId);
         } else if (data.type === 'chapter_code' && data.code) {
           broadcast(room, { type: 'chapter_code', code: String(data.code).slice(0, 24) }, playerId);
         } else if (data.type === 'quest_sync' && data.quest) {
+          if (meta) meta.quest = data.quest;
           broadcast(room, { type: 'quest_sync', quest: data.quest }, playerId);
         } else if (data.type === 'save' && data.save) {
           const rec = writeSaveFile(data.save);
@@ -322,11 +399,20 @@ server.on('upgrade', (req, socket) => {
 
   const cleanup = () => {
     if (room && room.has(playerId)) {
+      const leaving = room.get(playerId);
       room.delete(playerId);
+      if (leaving && leaving.token && meta) {
+        meta.reserved.set(leaving.token, {
+          slot: leaving.slot,
+          player: ser(leaving),
+          expiresAt: Date.now() + RECONNECT_GRACE_MS,
+        });
+      }
       broadcast(room, { type: 'player_leave', id: playerId });
-      if (room.size === 0 && roomCode) rooms.delete(roomCode);
+      if (roomCode) pruneReserved(roomCode);
     }
   };
+  socket.on('end', () => { cleanup(); try { socket.end(); } catch (_) {} });
   socket.on('close', cleanup);
   socket.on('error', cleanup);
 });

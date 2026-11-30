@@ -168,10 +168,10 @@ export function createCh7BalloonScene() {
 
   function releaseBasketLantern(px) {
     skyLanterns.push({
-      x: px || 106, y: 96, vy: -7.5, phase: Math.random() * 6, custom: true,
+      x: px || 96, y: 96, vx: -9, vy: -14, phase: Math.random() * 6, custom: true, trail: [],
     });
     if (skyLanterns.length > 18) skyLanterns.shift();
-    spawnSkySparkles(px || 106, 94);
+    spawnSkySparkles(px || 96, 94);
   }
 
   function triggerMeteorShower() {
@@ -573,11 +573,18 @@ export function createCh7BalloonScene() {
       for (let wx = tx + 2; wx < tx + 32; wx += 5) spx(wx, forestY + 2, 3, 2, PAL.gold);
     }
 
-    // Drifting Sky Lanterns (visible up to 1100m!)
-    if (skyAlt < 1150) {
-      for (const l of skyLanterns) {
-        const lx = Math.floor(l.x), ly = Math.floor(l.y);
-        spx(lx - 1, ly - 2, 3, 4, l.custom ? "#ffd154" : "#ff9e3b");
+    // Drifting Sky Lanterns (custom launched lanterns/boats stay bright & clearly visible at ANY altitude!)
+    for (const l of skyLanterns) {
+      if (!l.custom && skyAlt >= 1150) continue;
+      const lx = Math.floor(l.x), ly = Math.floor(l.y);
+      if (l.custom) {
+        drawSoftGlow(lx, ly, 12, "rgba(255, 220, 120, 0.36)", true);
+        spx(lx - 3, ly - 3, 6, 7, PAL.ink);
+        spx(lx - 2, ly - 2, 4, 5, "#ffae34");
+        spx(lx - 1, ly - 1, 2, 3, "#fff6cc");
+        spx(lx - 1, ly + 4, 2, 2, "#ffd154");
+      } else {
+        spx(lx - 1, ly - 2, 3, 4, "#ff9e3b");
         spx(lx, ly - 1, 1, 2, PAL.cream);
       }
     }

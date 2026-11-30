@@ -36,6 +36,7 @@ export function createCh8StationScene(getQuest) {
     enterHall:     { x: 396, y: 116, radius: 28 },
     letterBox:     { x: 504, y: 118, radius: 26 },
     enterSquare:   { x: 648, y: 116, radius: 36 },
+    stationBench:  { x: 751, y: 114, radius: 26 },
     enterOverlook: { x: 824, y: 116, radius: 32 },
   };
 
@@ -564,10 +565,36 @@ export function createCh8StationScene(getQuest) {
     }
   }
 
+  const benchSeated = [false, false];
+  function toggleBenchSit(idx, pls) {
+    benchSeated[idx] = !benchSeated[idx];
+    if (pls && pls[idx]) {
+      pls[idx].seated = benchSeated[idx];
+      if (benchSeated[idx]) {
+        pls[idx].x = 744 + idx * 14;
+        pls[idx].y = 104;
+        pls[idx].dir = 1;
+        pls[idx].moving = false;
+      } else {
+        pls[idx].y = 114;
+      }
+    }
+    return benchSeated[idx];
+  }
+  function isBenchSeated(idx) { return Boolean(benchSeated[idx]); }
+  function isLocked(idx) { return Boolean(benchSeated[idx]); }
+  function resetActivities(pls) {
+    benchSeated[0] = false; benchSeated[1] = false;
+    if (pls) pls.forEach((p) => { if (p) p.seated = false; });
+  }
+  function getNpcHitboxes() {
+    return [{ key: "timofey", x: 116, y: 104, r: 14 }];
+  }
+
   return {
     WORLD_W, worldWidth: WORLD_W, clampWalkable, getNearestSpot,
-    isBenchSeated: () => false, isLocked: () => false,
+    toggleBenchSit, isBenchSeated, isLocked, getNpcHitboxes,
     toggleSparklers: () => false, toggleWaltz: () => false,
-    resetActivities: () => {}, spawnBurst, update, draw,
+    resetActivities, spawnBurst, update, draw,
   };
 }

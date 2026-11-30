@@ -978,7 +978,7 @@ export function createCh5SpringsScene(getQuest) {
     toggleBath,
     toggleBench,
     resetActivities,
-    onSnowballHit,
+    onSnowballHit, getNpcHitboxes: () => [{ key: 'timofey', x: 102, y: 110, r: 14 }, { key: 'yuzu', x: 642, y: 112, r: 15 }],
     update,
     draw,
   };

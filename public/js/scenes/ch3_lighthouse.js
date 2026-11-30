@@ -52,12 +52,12 @@ export function createCh3LighthouseScene(getQuest) {
   let alarmNotesT = 0;
 
   const spots = {
-    doorExit: { x: 18,  y: 122, radius: 20 },
-    teaTable: { x: 84,  y: 122, radius: 22 },
-    alarm:    { x: 112, y: 122, radius: 18 },
-    potap:    { x: 146, y: 122, radius: 28 },
-    spyglass: { x: 188, y: 122, radius: 22 },
-    stairs:   { x: 226, y: 122, radius: 26 },
+    doorExit: { x: 18,  y: 128, radius: 20 },
+    teaTable: { x: 84,  y: 128, radius: 22 },
+    alarm:    { x: 112, y: 128, radius: 18 },
+    potap:    { x: 146, y: 128, radius: 28 },
+    spyglass: { x: 188, y: 128, radius: 22 },
+    stairs:   { x: 226, y: 128, radius: 26 },
   };
 
   function clampWalkable(x, y) {
@@ -162,7 +162,7 @@ export function createCh3LighthouseScene(getQuest) {
     ctx.restore();
   }
 
-  return { x: Math.max(16, Math.min(WORLD_W - 18, x)), y: Math.max(116, Math.min(130, y)) };
+  return { x: Math.max(16, Math.min(WORLD_W - 18, x)), y: Math.max(122, Math.min(136, y)) };
   }
 
   function getNearestSpot(p) {

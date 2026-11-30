@@ -407,7 +407,24 @@ const coop = createCoopClient({
         st.textContent = "Подключено к комнате! Ждём, пока хост нажмёт «Войти в игру»...";
       }
     }
+    try { sessionStorage.setItem("snow_express_last_room", msg.room || ""); } catch (_) {}
+    if (msg.roomQuest) {
+      Object.assign(quest, msg.roomQuest);
+      if (typeof updateQuestHud === "function") updateQuestHud();
+    }
+    if (msg.roomStarted) {
+      const mePl = msg.players.find((pl) => pl.id === msg.id);
+      enterGameUI(false);
+      const targetSc = (mePl && mePl.scene) || msg.roomScene || "prologue";
+      switchScene(targetSc, false);
+      hud.showToast(msg.reconnected ? "С возвращением в комнату! Вы на своём месте ✨" : "Подключились к активной игре ✨");
+    }
     if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
+  },
+  onRoomFull(msg) {
+    const st = document.getElementById("coopWaitStatus");
+    if (st) st.textContent = `Комната ${msg.room || ""} уже заполнена (2/2). Введите другой код.`;
+    hud.showToast("Комната уже заполнена (2/2)");
   },
   onPartnerJoin(pl) {
     const tPl = players[pl.slot];
@@ -682,7 +699,7 @@ function renderPhotoboothCanvas() {
   }
   const bctx = _photoBuf.getContext("2d");
   bctx.imageSmoothingEnabled = false;
-  const pR = createPixelRenderer(bctx, { x: 0 });
+  const pR = createPixelRenderer(bctx, { x: 0, y: 0 });
   const { spx, drawSoftGlow } = pR;
   const fr = PHOTO_FRAMES[photoFrameIdx];
 
@@ -975,8 +992,8 @@ function renderPhotoboothCanvas() {
   }
 
   // Draw BOTH players standing side by side smiling!
-  const p1 = { ...players[0], x: 56, y: 84, dir: 1, moving: false, seated: false, blinkT: 2 };
-  const p2 = { ...players[1], x: 104, y: 84, dir: -1, moving: false, seated: false, blinkT: 2 };
+  const p1 = { ...players[0], x: 56, y: 84, dir: 1, moving: false, seated: false, hidden: false, blinkT: 2 };
+  const p2 = { ...players[1], x: 104, y: 84, dir: -1, moving: false, seated: false, hidden: false, blinkT: 2 };
   drawPlayer(pR, p1, 0, 0);
   drawPlayer(pR, p2, 0, 0);
 
@@ -2340,36 +2357,60 @@ function talkToCatBulochka() {
 }
 
 function talkToImbir() {
+  const canTakeBun = Boolean(quest.ch1MarshmallowDone || quest.hasBun || quest.carrotCat);
+  const choices = [
+    {
+      label: "Помочь поймать зефирки! (мини-игра 45с) 🍡",
+      onPick: () => {
+        hud.closeDialogue();
+        marshmallowGame.start(soloMode, activeIdx);
+      }
+    }
+  ];
+  if (canTakeBun) {
+    choices.push({
+      label: "Взять тёплую булочку с корицей для Кота Булочки",
+      onPick: () => {
+        quest.hasBun = true;
+        syncQuest();
+        audio.chime(659.25, 0.18);
+        hud.showToast("Взяли тёплую булочку с корицей! Угостите Кота Булочку.");
+        hud.closeDialogue();
+      }
+    });
+  } else {
+    choices.push({
+      label: "Можно свежую булочку для Кота Булочки?",
+      onPick: () => hud.openDynamicDialogue(
+        "Пекарь Имбирь",
+        "С удовольствием испеку самую румяную! Только у меня руки в муке, а зефирки к какао разлетаются — помогите поймать их минутку, и булочка сразу ваша!",
+        [
+          {
+            label: "Хорошо, поможем с зефирками! 🍡",
+            onPick: () => {
+              hud.closeDialogue();
+              marshmallowGame.start(soloMode, activeIdx);
+            }
+          },
+          { label: "Сейчас вернёмся", onPick: () => hud.closeDialogue() }
+        ]
+      )
+    });
+  }
+  choices.push({
+    label: "А вы поедете с нами на Станцию 00:00?",
+    onPick: () => hud.openDynamicDialogue(
+      "Пекарь Имбирь",
+      "С огромной радостью! Как только Хруст и Сугроб пророют тоннель в своём замке, я сразу соберу пряники и сяду в вагон!",
+      [{ label: "Отлично, скоро заглянем!", onPick: () => hud.closeDialogue() }]
+    )
+  });
   hud.openDynamicDialogue(
     "Пекарь Имбирь",
-    "Ой, здравствуйте! Пахнет корицей, правда? Булочка у печки опять стащил морковку, но за свежую тёплую булочку с корицей он точно её отдаст!",
-    [
-      {
-        label: "Помочь поймать зефирки! (мини-игра 45с) 🍡",
-        onPick: () => {
-          hud.closeDialogue();
-          marshmallowGame.start(soloMode, activeIdx);
-        }
-      },
-      {
-        label: "Взять тёплую булочку с корицей для Кота Булочки",
-        onPick: () => {
-          quest.hasBun = true;
-          syncQuest();
-          audio.chime(659.25, 0.18);
-          hud.showToast("Взяли тёплую булочку с корицей! Угостите Кота Булочку.");
-          hud.closeDialogue();
-        }
-      },
-      {
-        label: "А вы поедете с нами на Станцию 00:00?",
-        onPick: () => hud.openDynamicDialogue(
-          "Пекарь Имбирь",
-          "С огромной радостью! Как только Хруст и Сугроб пророют тоннель в своём замке, я сразу соберу пряники и сяду в вагон!",
-          [{ label: "Отлично, скоро заглянем!", onPick: () => hud.closeDialogue() }]
-        )
-      }
-    ]
+    canTakeBun
+      ? "Спасибо за помощь с зефирками! Свежие булочки с корицей уже подошли — берите одну для Кота Булочки, он точно отдаст морковку!"
+      : "Ой, здравствуйте! Пахнет корицей, правда? Кот Булочка у печки опять стащил морковку — я испеку для него тёплую булочку, если поможете мне поймать зефирки к какао!",
+    choices
   );
 }
 
@@ -2963,7 +3004,7 @@ function triggerInteract() {
       if (!soloMode && players[1 - activeIdx]) players[1 - activeIdx].sparklerT = 5.0;
       passengerScene.spawnSparkler(me.x + me.dir * 7, me.y - 22, true);
       audio.sparklerIgnite();
-      hud.showToast("Взяли бенгальский огонь! Горит в руке 5 секунд ✨");
+      hud.showToast("Взяли бенгальский огонь! ✨");
     } else if (near === "arkadyWagon") { postCh7Dlg.openArkadyWagon();
     } else if (near === "lumenWagon") { postCh7Dlg.openLumenWagon();
     } else if (near === "nyushaWagon") { if (quest.ch7Completed) postCh7Dlg.openNyushaPostCh7(); else if (quest.ch6Completed) postCh6Dlg.openNyushaPostCh6(); else if (quest.ch5Completed) postCh5Dlg.openNyushaPostCh5(); else postCh4Dlg.openNyushaWagon();
@@ -3256,7 +3297,7 @@ function triggerInteract() {
       if (!soloMode && players[1 - activeIdx]) players[1 - activeIdx].sparklerT = 5.0;
       tailScene.spawnSparkler(me.x + me.dir * 7, me.y - 22, true);
       audio.sparklerIgnite();
-      hud.showToast("Зажгли бенгальский огонь на площадке! Горит 5 секунд ✨");
+      hud.showToast("Зажгли бенгальский огонь на площадке! ✨");
     } else {
       hud.showToast("Подойди к Тимофею, столику с бенгальскими огнями или к двери назад");
     }
@@ -3279,7 +3320,7 @@ function triggerInteract() {
       const litCount = quest.lampsLit.filter(Boolean).length;
       hud.showToast(`Зажжён леденцовый фонарь (${litCount}/5) ✨`);
     } else {
-      hud.showToast("Подойди к снеговикам, фонарю, двери домика или вытолкни кораблик снежком (Q)");
+      hud.showToast("Подойди к снеговикам, фонарю или двери домика. А на пруду что-то покачивается вдалеке... (Q — снежок)");
     }
   } else if (currentSceneName === "ch1_bakery") {
     const near = ch1BakeryScene.getNearestSpot(me);
@@ -3481,6 +3522,11 @@ function triggerInteract() {
     else if (near === "matilda") ch8Dlg.talkToMatilda();
     else if (near === "aglayaDance") ch8Dlg.interactAglayaDance();
     else if (near === "friendsRight") ch8Dlg.talkToFriendsRight();
+    else if (near === "stationBench") {
+      const sat = ch8StationScene.toggleBenchSit(activeIdx, players);
+      audio.chime(sat ? 587.33 : 493.88, 0.14);
+      hud.showToast(sat ? "Присели на лавочку на перроне «Станции 00:00» ✨" : "Встали с лавочки");
+    }
   } else if (currentSceneName === "ch8_square") {
     ensureCh8Modules();
     const near = ch8SquareScene.getNearestSpot(me);
@@ -3602,9 +3648,9 @@ function triggerSparkle() {
   }
   audio.sparklerIgnite();
   if (close) {
-    hud.showToast(p.drink && other.drink ? "Чокнулись кружками и зажгли огни!" : "Зажгли бенгальские огни вдвоём на 5 секунд! ✨");
+    hud.showToast(p.drink && other.drink ? "Чокнулись кружками и зажгли огни!" : "Зажгли бенгальские огни вдвоём! ✨");
   } else {
-    hud.showToast(currentSceneName === "tail_deck" ? "Бенгальский огонь горит 5 секунд — искра улетела к звёздам! ✨" : "Зажгли бенгальский огонь на 5 секунд! ✨");
+    hud.showToast(currentSceneName === "tail_deck" ? "Зажгли бенгальский огонь — искра улетела к звёздам! ✨" : "Зажгли бенгальский огонь! ✨");
   }
 }
 
@@ -3733,6 +3779,11 @@ function throwAimedSnowball() {
 
 const keys = {};
 window.addEventListener("keydown", (e) => {
+  const _ae = document.activeElement;
+  if (_ae && (_ae.tagName === "INPUT" || _ae.tagName === "TEXTAREA" || _ae.isContentEditable)) {
+    if (e.key === "Escape") _ae.blur();
+    return;
+  }
   if (isLetterModalOpen() && e.key !== "Escape") return;
   const k = e.key.toLowerCase();
   const inInput = document.activeElement && document.activeElement.tagName === "INPUT";
@@ -3741,7 +3792,7 @@ window.addEventListener("keydown", (e) => {
     if (screenState !== "game") return;
     if (marshmallowGame.isActive()) { marshmallowGame.stop(); hud.showToast("Мини-игра завершена"); return; }
     if (lighthouseGame.isActive()) {
-    if (k === " " || k === "e" || k === "у") { e.preventDefault(); lighthouseGame.triggerPulse(activeIdx); }
+    if ((k === " " || k === "e" || k === "у") && !e.repeat) { e.preventDefault(); lighthouseGame.triggerPulse(activeIdx); }
     return;
   }
   if (shootingGame.isActive()) { shootingGame.stop(); hud.showToast("Тир завершён"); return; }
@@ -3839,7 +3890,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (spyglassViewOpen || deckSpyglassViewOpen) { if (k === "e" || k === "у" || k === " " || k === "escape") { spyglassViewOpen = false; deckSpyglassViewOpen = false; } return; }
-  if (k === "e" || k === "у" || k === " ") triggerInteract();
+  if ((k === "e" || k === "у" || k === " ") && !e.repeat) triggerInteract();
   if (k === "c" || k === "с") triggerSip();
   if (k === "f" || k === "а") triggerSparkle();
   if (k === "q" || k === "й") {
@@ -3963,6 +4014,51 @@ document.getElementById("padSnow").addEventListener("click", () => {
   else hud.showToast("Снежки можно лепить только на улице!");
 });
 
+
+const NPC_SNOWBALL_REACTIONS = {
+  timofey:     "Тимофей отряхнул фуражку: «Ого, меткий бросок!» ❄️",
+  snowmen:     "Хруст и Сугроб обрадовались: «О, свежий снег! Ещё!» ⛄",
+  bunny:       "Зайчонок весело подпрыгнул и спрятался за ушами! 🐰❄️",
+  plyukh:      "Плюх поправил бабочку: «Восемь из десяти за пушистость снежка!» 🐧",
+  aglaya:      "Аглая рассмеялась и стряхнула снежинки с шарманки! 🦊❄️",
+  aglayaDance: "Аглая рассмеялась и стряхнула снежинки с шарманки! 🦊❄️",
+  potap:       "Потап зевнул и поймал снежок лапой: «Освежает...» 🐻‍❄️❄️",
+  imbir:       "Имбирь ахнул: «Ой, чуть в глазурь не попали!» 🍪❄️",
+  boris:       "Борис фыркнул и стряхнул снег с рогов: «Неплохо!» 🦌❄️",
+  yuzu:        "Юдзу невозмутимо удержал мандаринку на голове! 🍊❄️",
+  hedgehog:    "Ёжик фыркнул и прикрыл свой кораблик! 🦔❄️",
+  bulochka:    "Кот Булочка возмущённо мяукнул и отряхнул хвост! 🐱❄️",
+  nyusha:      "Нюша захихикала: «Почта принимает только письма, не снежки!» ✉️❄️",
+  bulk:        "Булёк радостно гавкнул и поймал снежок носом! 🐶❄️",
+  barnabas:    "Капитан Барнабас расхохотался: «Свистать всех наверх, снежный шторм!» ⚓❄️",
+  shkiper:     "Чайка Шкипер взмахнула крыльями: «Кр-ря! Мимо не пролетишь!» 🐦❄️",
+  arkady:      "Аркадий щёлкнул затвором: «Отличный кадр в полёте!» 📸❄️",
+  lumen:       "Люмен поймал снежок в луч фонарика — он засверкал! 🔦❄️",
+  matilda:     "Матильда улыбнулась: «Вот это зимнее настроение!» ❄️",
+};
+
+function checkSnowballCharacterHit(sb, sceneObj) {
+  const other = players[1 - (sb.ownerIdx ?? activeIdx)];
+  if (!soloMode && other && !other.hidden && Math.hypot(sb.x - other.x, sb.y - (other.y - 14)) < 12) {
+    if (sceneObj && sceneObj.spawnBurst) sceneObj.spawnBurst(sb.x, sb.y, "#dce9f7", 12);
+    audio.chime(440, 0.12);
+    hud.showToast(`Прямое попадание снежком в ${other.name}! ❄️`);
+    return true;
+  }
+  const npcList = sceneObj && typeof sceneObj.getNpcHitboxes === "function" ? sceneObj.getNpcHitboxes() : null;
+  if (npcList) {
+    for (const n of npcList) {
+      if (Math.hypot(sb.x - n.x, sb.y - n.y) < (n.r || 13)) {
+        if (sceneObj.spawnBurst) sceneObj.spawnBurst(sb.x, sb.y, "#dce9f7", 10);
+        audio.chime(523.25, 0.11);
+        hud.showToast(NPC_SNOWBALL_REACTIONS[n.key] || "Снежок весело разбился! ❄️");
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 // Main loop
 let lastTime = performance.now();
 function update(dt, t) {
@@ -4025,6 +4121,7 @@ function update(dt, t) {
         ch2Snowballs.splice(i, 1);
         continue;
       }
+      if (checkSnowballCharacterHit(sb, ch2FairScene)) { ch2Snowballs.splice(i, 1); continue; }
       const hitRes = ch2FairScene.onSnowballHit(sb.x, sb.y, audio);
       if (hitRes) {
         if (hitRes.hit === "bell_sheet") {
@@ -4048,6 +4145,7 @@ function update(dt, t) {
     for (let i = ch3Snowballs.length - 1; i >= 0; i--) {
       const sb = ch3Snowballs[i];
       sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.vy += 95 * dt; sb.life -= dt;
+      if (checkSnowballCharacterHit(sb, ch3PassScene)) { ch3Snowballs.splice(i, 1); continue; }
       const hitRes = ch3PassScene.onSnowballHit(sb.x, sb.y, audio);
       if (hitRes) {
         if (hitRes.hit === "bell") hud.showToast("По перевалу поплыло чистое горное эхо... ✨");
@@ -4070,12 +4168,15 @@ function update(dt, t) {
     for (let i = ch4Snowballs.length - 1; i >= 0; i--) {
       const sb = ch4Snowballs[i];
       sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.vy += 170 * dt; sb.life -= dt;
+      if (checkSnowballCharacterHit(sb, ch4PostYardScene)) { ch4Snowballs.splice(i, 1); continue; }
       const hitRes = ch4PostYardScene.onSnowballHit(sb.x, sb.y, audio);
       if (hitRes) {
         if (hitRes.hit === "deer_letter" || (hitRes.hit === "deer" && !quest.ch4Letter1)) {
           ensureCh4Modules();
-  ensureCh5Modules();
+          ensureCh5Modules();
           ch4Dlg.onReindeerSnowballHit();
+        } else if (hitRes.hit === "crow") {
+          hud.showToast("Карр!! Ворона возмущённо подпрыгнула и отряхнула перья от снега! 🐦‍⬛❄️");
         }
         ch4Snowballs.splice(i, 1);
         continue;
@@ -4092,6 +4193,7 @@ function update(dt, t) {
     for (let i = ch5Snowballs.length - 1; i >= 0; i--) {
       const sb = ch5Snowballs[i];
       sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.vy += 170 * dt; sb.life -= dt;
+      if (checkSnowballCharacterHit(sb, ch5SpringsScene)) { ch5Snowballs.splice(i, 1); continue; }
       const hitRes = ch5SpringsScene.onSnowballHit(sb.x, sb.y, audio);
       if (hitRes) {
         if (hitRes.hit === "pine_mandarin") { ensureCh5Modules(); ch5Dlg.onPineSnowballHit(); }
@@ -4108,6 +4210,7 @@ function update(dt, t) {
     for (let i = ch6Snowballs.length - 1; i >= 0; i--) {
       const sb = ch6Snowballs[i];
       sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.vy += 170 * dt; sb.life -= dt;
+      if (checkSnowballCharacterHit(sb, ch6PortScene)) { ch6Snowballs.splice(i, 1); continue; }
       const hitRes = ch6PortScene.onSnowballHit(sb.x, sb.y, audio);
       if (hitRes) {
         if (hitRes.hit === "ice_lantern") { ensureCh6Modules(); ch6Dlg.onIceSnowballHit(hitRes.cracked); }
@@ -4128,6 +4231,7 @@ function update(dt, t) {
     for (let i = ch7Snowballs.length - 1; i >= 0; i--) {
       const sb = ch7Snowballs[i];
       sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.vy += 170 * dt; sb.life -= dt;
+      if (checkSnowballCharacterHit(sb, ch7TheaterScene)) { ch7Snowballs.splice(i, 1); continue; }
       const hitRes = ch7TheaterScene.onSnowballHit(sb.x, sb.y, audio);
       if (hitRes) {
         if (hitRes.hit === "ticket_reel") { ensureCh7Modules(); ch7Dlg.onTicketReelHit(); }
@@ -4158,6 +4262,7 @@ function update(dt, t) {
         ch8Snowballs.splice(i, 1);
         continue;
       }
+      if (checkSnowballCharacterHit(sb, ch8Sc)) { ch8Snowballs.splice(i, 1); continue; }
       const gY = sb.groundY || 132;
       if (sb.life <= 0 || sb.y > gY) {
         if (ch8Sc.spawnBurst) ch8Sc.spawnBurst(sb.x, Math.min(gY, sb.y), "#dce9f7", 6);
@@ -4249,11 +4354,15 @@ function update(dt, t) {
     }
 
     const maxCam = Math.max(0, scene.worldWidth - VIEW_W);
-    const targetCamX = Math.max(0, Math.min(maxCam, p.x - VIEW_W / 2));
-    cam.x += (targetCamX - cam.x) * Math.min(1, dt * 6.0);
     const maxCamY = Math.max(0, (scene.worldHeight || VIEW_H) - VIEW_H);
-    const targetCamY = maxCamY > 0 ? Math.max(0, Math.min(maxCamY, players[activeIdx].y - VIEW_H * 0.56)) : 0;
-    cam.y = maxCamY > 0 ? (cam.y + (targetCamY - cam.y) * Math.min(1, dt * 6.0)) : 0;
+    const inWaltz = currentSceneName === "ch8_square" && ch8SquareScene.isLocked();
+    const focusX = inWaltz ? 696 : p.x;
+    const focusY = inWaltz ? 222 : players[activeIdx].y;
+    const camSmooth = inWaltz ? 2.8 : 6.0;
+    const targetCamX = Math.max(0, Math.min(maxCam, focusX - VIEW_W / 2));
+    cam.x += (targetCamX - cam.x) * Math.min(1, dt * camSmooth);
+    const targetCamY = maxCamY > 0 ? Math.max(0, Math.min(maxCamY, focusY - VIEW_H * 0.56)) : 0;
+    cam.y = maxCamY > 0 ? (cam.y + (targetCamY - cam.y) * Math.min(1, dt * camSmooth)) : 0;
     coop.sendMoveThrottled(t, p);
   }
 }
@@ -4432,12 +4541,16 @@ function render(t) {
 }
 
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
   const t = now / 1000;
-  update(dt, t);
-  render(t);
-  requestAnimationFrame(loop);
+  try {
+    update(dt, t);
+    render(t);
+  } catch (err) {
+    console.error("[SnowExpress loop error]", err);
+  }
 }
 
 window.addEventListener("resize", R.snapIntegerScale);

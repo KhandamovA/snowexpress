@@ -98,15 +98,21 @@ export function createMarshmallowMinigame({ audio, onScoreChange, onFinish }) {
       return;
     }
 
-    // Smooth mug control via A/D, Arrows, OR mouse cursor!
+    // Smooth mug control via A/D, Arrows, OR active mouse movement (keyboard release NEVER snaps back to idle cursor!)
     let dir = 0;
     if (keys["a"] || keys["ф"] || keys["arrowleft"]) dir -= 1;
     if (keys["d"] || keys["в"] || keys["arrowright"]) dir += 1;
+    const mouseMoved = typeof mouseVx === "number" && mug._lastMouseVx !== null && Math.abs(mouseVx - mug._lastMouseVx) > 0.6;
+    if (typeof mouseVx === "number") mug._lastMouseVx = mouseVx;
     if (dir !== 0) {
+      mug._mouseDriving = false;
       mug.x += dir * 145 * dt;
-    } else if (useMouse && typeof mouseVx === "number") {
-      const diff = mouseVx - mug.x;
-      if (Math.abs(diff) > 1.2) mug.x += diff * Math.min(1, dt * 12);
+    } else {
+      if (useMouse && mouseMoved) mug._mouseDriving = true;
+      if (mug._mouseDriving && useMouse && typeof mouseVx === "number") {
+        const diff = mouseVx - mug.x;
+        if (Math.abs(diff) > 1.2) mug.x += diff * Math.min(1, dt * 12);
+      }
     }
     mug.x = Math.max(22, Math.min(VIEW_W - 22, mug.x));
 

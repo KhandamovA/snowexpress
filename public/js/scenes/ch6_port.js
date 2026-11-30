@@ -585,7 +585,7 @@ export function createCh6PortScene(getQuest) {
     advanceSnowman,
     getSnowmanStage: () => snowmanStage,
     spawnBurst,
-    onSnowballHit,
+    onSnowballHit, getNpcHitboxes: () => [{ key: 'timofey', x: 104, y: 112, r: 14 }],
     update,
     draw,
   };

@@ -149,7 +149,7 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
     }
     if (data.drinks) {
       data.drinks.forEach((d, idx) => {
-        dlgChoices.appendChild(makeChoiceBtn(idx + 1, "☕ " + d.label, () => {
+        dlgChoices.appendChild(makeChoiceBtn(idx + 1, "▪ " + d.label, () => {
           const players = getPlayers();
           const aIdx = getActiveIdx();
           players[aIdx].drink = d.drink;

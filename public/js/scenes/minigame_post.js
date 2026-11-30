@@ -124,7 +124,9 @@ export function createPostMinigame({ audio, onScoreChange, onFinish }) {
       msgCol = PAL.auroraGreen;
       msgT = 0.45;
     } else {
-      // Wrong sort -> -2 points + funny ricochet!
+      // Wrong sort -> remove item from belt cleanly (no duplicate!), flash red & ricochet!
+      queue.shift();
+      queue.push(makeItem());
       myScore = Math.max(0, myScore - 2);
       shakeT = 0.28;
       if (onScoreChange) onScoreChange(myScore, false);
@@ -358,6 +360,7 @@ export function createPostMinigame({ audio, onScoreChange, onFinish }) {
     // 5. Flying items + sparkles
     for (const f of flying) {
       drawItemIcon(spx, f.kind, f.variant, f.x, f.y, true);
+      if (f.wrong) spx(Math.floor(f.x) - 8, Math.floor(f.y) - 6, 16, 12, "rgba(235, 52, 76, 0.55)");
     }
     for (const p of fx) spx(p.x, p.y, 2, 2, p.col);
 

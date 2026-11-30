@@ -171,24 +171,29 @@ export function createPassengerCarScene(getQuest) {
     const gl = Math.sin(t * 4.5 + rx) > 0.55;
     // Tiny gold hanging loop
     px(rx, ry - 4, 1, 2, PAL.gold);
-    if (name === "Пряничная звёздочка") {
+    const nm = String(name || "").toLowerCase();
+    if (nm.includes("прянич")) {
       px(rx - 2, ry - 2, 5, 5, PAL.ink);
       px(rx, ry - 3, 1, 7, PAL.wood3);
       px(rx - 3, ry, 7, 1, PAL.wood3);
       px(rx - 1, ry - 1, 3, 3, PAL.amber);
       px(rx, ry, 1, 1, PAL.cream);
-    } else if (name === "Хрустальная снежинка") {
+    } else if (nm.includes("снежинк")) {
       px(rx, ry - 3, 1, 7, PAL.ice2);
       px(rx - 3, ry, 7, 1, PAL.ice2);
       px(rx - 2, ry - 2, 5, 5, PAL.ice1);
       px(rx - 1, ry - 1, 3, 3, "#ffffff");
       if (gl) px(rx + 2, ry - 2, 1, 1, "#ffffff");
-    } else if (name === "Золотой колокольчик") {
-      px(rx - 1, ry - 3, 3, 1, PAL.berry2);
-      px(rx - 2, ry - 2, 5, 5, PAL.ink);
+    } else if (nm.includes("колокольчик")) {
+      // Crisp unmistakable Golden Bell with red bow, flared brass rim & clapper
+      px(rx - 2, ry - 3, 5, 2, PAL.berry2);
+      px(rx - 2, ry - 1, 5, 4, PAL.ink);
+      px(rx - 3, ry + 1, 7, 2, PAL.ink);
       px(rx - 1, ry - 1, 3, 3, PAL.gold);
+      px(rx - 2, ry + 1, 5, 1, PAL.gold);
       px(rx - 1, ry - 1, 1, 2, PAL.cream);
-      px(rx, ry + 2, 1, 1, PAL.amber);
+      px(rx, ry + 3, 1, 1, PAL.amber);
+      if (gl) px(rx + 1, ry - 1, 1, 1, "#ffffff");
     } else {
       // Стеклянный снеговичок (or fallback festive bauble)
       px(rx - 2, ry, 5, 4, PAL.ink);

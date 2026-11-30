@@ -18,8 +18,8 @@ export function createLighthouseMinigame({ audio, onProgressSync, onFinish }) {
   const wisps = [];
   const fx = [];
   const domePlayers = [
-    { id: 0, x: 74,  y: 120, dir: 1,  moving: false, walkT: 0, coat: "mustard", scarf: "berry",   hat: "none", hair: "short", blinkT: 2.0 },
-    { id: 1, x: 182, y: 120, dir: -1, moving: false, walkT: 0, coat: "berry",   scarf: "mustard", hat: "none", hair: "bob",   blinkT: 3.1 },
+    { id: 0, x: 74,  y: 134, dir: 1,  moving: false, walkT: 0, coat: "mustard", scarf: "berry",   hat: "none", hair: "short", blinkT: 2.0 },
+    { id: 1, x: 182, y: 134, dir: -1, moving: false, walkT: 0, coat: "berry",   scarf: "mustard", hat: "none", hair: "bob",   blinkT: 3.1 },
   ];
 
   function spawnWisp(index = 0) {
@@ -64,7 +64,7 @@ export function createLighthouseMinigame({ audio, onProgressSync, onFinish }) {
         domePlayers[i].hair = realPlayers[i].hair;
       }
       domePlayers[i].x = i === 0 ? 70 : 186;
-      domePlayers[i].y = 120;
+      domePlayers[i].y = 134;
       domePlayers[i].dir = i === 0 ? 1 : -1;
     }
 

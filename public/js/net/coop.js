@@ -3,6 +3,16 @@ export function createCoopClient(callbacks) {
   let connected = false;
   let partnerConnected = false;
   let partnerScene = "prologue";
+  let clientToken = "";
+  try {
+    clientToken = sessionStorage.getItem("snow_express_client_token") || "";
+    if (!clientToken) {
+      clientToken = "t_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      sessionStorage.setItem("snow_express_client_token", clientToken);
+    }
+  } catch (_) {
+    clientToken = "t_" + Math.random().toString(36).slice(2, 10);
+  }
 
   async function fetchRooms() {
     if (location.protocol !== "http:" && location.protocol !== "https:") return [];
@@ -27,7 +37,7 @@ export function createCoopClient(callbacks) {
     }
     ws.addEventListener("open", () => {
       connected = true;
-      ws.send(JSON.stringify({ type: "join", room: code }));
+      ws.send(JSON.stringify({ type: "join", room: code, token: clientToken }));
     });
     ws.addEventListener("close", () => {
       connected = false;
@@ -36,7 +46,9 @@ export function createCoopClient(callbacks) {
     ws.addEventListener("message", (ev) => {
       let msg;
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
-      if (msg.type === "welcome") {
+      if (msg.type === "room_full") {
+        if (callbacks.onRoomFull) callbacks.onRoomFull(msg);
+      } else if (msg.type === "welcome") {
         myId = msg.id;
         const other = msg.players.find((pl) => pl.id !== myId);
         partnerConnected = Boolean(other);

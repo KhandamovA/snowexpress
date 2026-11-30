@@ -43,6 +43,7 @@ export function createCh4PostYardScene(getQuest) {
   let mailboxClackT = 0;
   let bullfinchEatT = 0;
   let deerShakeT = 0;
+  let crowJumpT = 0;
   const benchSeated = [false, false];
   const sled = { x: 472, dir: 1, rider: -1, puller: -1 };
 
@@ -148,6 +149,14 @@ export function createCh4PostYardScene(getQuest) {
       if (!q.ch4Letter1) return { hit: "deer_letter" };
       return { hit: "deer" };
     }
+    // 1b. Check Crow perched on telegraph pole (x=1151, y=63) -> funny hop & feather burst!
+    if (Math.hypot(sx - 1151, sy - 61) < 18) {
+      crowJumpT = 1.4;
+      spawnBurst(1151, 60, PAL.snowCrisp, 12);
+      spawnBurst(1151, 58, "#1f2433", 6);
+      if (audio) audio.chime(330, 0.14);
+      return { hit: "crow" };
+    }
     // 2. Check streetlamps
     for (const lp of lamps) {
       if (Math.abs(sx - lp.x) < 13 && sy >= 54 && sy <= 82) {
@@ -163,6 +172,7 @@ export function createCh4PostYardScene(getQuest) {
     if (mailboxClackT > 0) mailboxClackT = Math.max(0, mailboxClackT - dt);
     if (bullfinchEatT > 0) bullfinchEatT = Math.max(0, bullfinchEatT - dt);
     if (deerShakeT > 0) deerShakeT = Math.max(0, deerShakeT - dt);
+    if (crowJumpT > 0) crowJumpT = Math.max(0, crowJumpT - dt);
 
     for (const s of snow) {
       s.ph += dt * 1.4;
@@ -499,7 +509,8 @@ export function createCh4PostYardScene(getQuest) {
     if (hasLetter3) {
       drawSoftGlow(p2 - 9, 57, 13, "rgba(255, 220, 120, 0.24)");
     }
-    drawCrow(R, p2 + 1, 63, t, hasLetter3);
+    const crowHop = crowJumpT > 0 ? Math.round(Math.abs(Math.sin(crowJumpT * 12)) * 10) : 0;
+    drawCrow(R, p2 + 1, 63 - crowHop, t + (crowJumpT > 0 ? crowJumpT * 4 : 0), hasLetter3);
   }
 
   // HUGE, MAJESTIC SCULPTED SNOW REINDEER STATUE — placed BEHIND the crow at x=1395!
@@ -817,6 +828,7 @@ export function createCh4PostYardScene(getQuest) {
     clackMailboxes,
     feedBullfinches,
     onSnowballHit,
+    getNpcHitboxes: () => [{ key: 'timofey', x: 128, y: 108, r: 14 }, { key: 'bunny', x: 920, y: 112, r: 13 }],
     isSeated,
     toggleBenchSit,
     isSledRider,

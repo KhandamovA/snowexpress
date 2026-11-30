@@ -633,7 +633,7 @@ export function createCh3PassScene(getQuest) {
     toggleBenchSit,
     isSeated,
     resetSit,
-    onSnowballHit,
+    onSnowballHit, getNpcHitboxes: () => [{ key: 'timofey', x: 92, y: 112, r: 14 }],
     update,
     draw,
   };

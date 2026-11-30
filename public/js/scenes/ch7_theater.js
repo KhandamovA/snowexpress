@@ -899,7 +899,7 @@ export function createCh7TheaterScene(getQuest) {
     cyclePoster,
     fireConfetti,
     spawnBurst,
-    onSnowballHit,
+    onSnowballHit, getNpcHitboxes: () => [{ key: 'timofey', x: 106, y: 112, r: 14 }, { key: 'arkady', x: 356, y: 112, r: 14 }, { key: 'lumen', x: 850, y: 112, r: 14 }],
     update,
     draw,
   };

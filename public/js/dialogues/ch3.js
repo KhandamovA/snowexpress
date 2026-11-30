@@ -62,14 +62,14 @@ export function createCh3Dialogues({
         "Белый медведь Потап",
         "А что, в ней тепло! Спускайтесь к Тимофею — я сейчас запру маяк и присоединюсь к вам в хвосте поезда. Держите на память мини-маячок на вашу ёлочку!",
         [
+          { label: "Увидимся на борту, Потап!", onPick: () => hud.closeDialogue() },
           {
             label: "Сыграть под куполом ещё раз ✨",
             onPick: () => {
               hud.closeDialogue();
               lighthouseGame.start(isSoloMode(), players);
             }
-          },
-          { label: "Увидимся на борту, Потап!", onPick: () => hud.closeDialogue() }
+          }
         ]
       );
       return;

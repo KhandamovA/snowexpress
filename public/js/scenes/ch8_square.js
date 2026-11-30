@@ -64,10 +64,31 @@ export function createCh8SquareScene(getQuest) {
     aglayaDance:   { x: 696, y: 222, radius: 32 },
   };
 
+  function pushOutSegment(px, py, ax, ay, bx, by, rx, ry) {
+    const abx = bx - ax, aby = by - ay;
+    const len2 = abx * abx + aby * aby || 1;
+    const u = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / len2));
+    const cx = ax + abx * u, cy = ay + aby * u;
+    const dx = (px - cx) / rx, dy = (py - cy) / ry;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < 1) {
+      if (d2 < 1e-6) return { x: cx, y: cy + ry };
+      const d = Math.sqrt(d2);
+      return { x: cx + (dx / d) * rx, y: cy + (dy / d) * ry };
+    }
+    return { x: px, y: py };
+  }
+
   function clampWalkable(x, y) {
+    let cx = Math.max(36, Math.min(WORLD_W - 36, x));
+    let cy = Math.max(182, Math.min(WORLD_H - 18, y));
+    // Solid collisions around all 3 festive banquet tables (left diagonal, center horizontal, right diagonal)
+    let p = pushOutSegment(cx, cy, 174, 298, 254, 334, 18, 12);
+    p = pushOutSegment(p.x, p.y, 360, 332, 460, 332, 16, 13);
+    p = pushOutSegment(p.x, p.y, 646, 298, 566, 334, 18, 12);
     return {
-      x: Math.max(36, Math.min(WORLD_W - 36, x)),
-      y: Math.max(182, Math.min(WORLD_H - 18, y)),
+      x: Math.max(36, Math.min(WORLD_W - 36, p.x)),
+      y: Math.max(182, Math.min(WORLD_H - 18, p.y)),
     };
   }
 
@@ -1100,6 +1121,6 @@ export function createCh8SquareScene(getQuest) {
   return {
     WORLD_W, WORLD_H, worldWidth: WORLD_W, worldHeight: WORLD_H,
     clampWalkable, getNearestSpot, isLocked, toggleSparklers, toggleWaltz,
-    resetActivities, spawnBurst, update, draw,
+    resetActivities, spawnBurst, getNpcHitboxes: () => Object.entries(spots).filter(([k]) => !['exitSouth','giantTree','treeSwitch','feastLeft','feastCenter','feastRight','sparklerStand'].includes(k)).map(([k, s]) => ({ key: k, x: s.x, y: s.y - 12, r: 13 })), update, draw,
   };
 }

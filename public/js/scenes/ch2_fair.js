@@ -1840,7 +1840,7 @@ export function createCh2FairScene(getQuest) {
     stopFerrisRide,
     isFerrisRiding,
     setFinaleMode,
-    onSnowballHit,
+    onSnowballHit, getNpcHitboxes: () => [{ key: 'timofey', x: 86, y: 108, r: 14 }, { key: 'plyukh', x: 488, y: 112, r: 13 }, { key: 'aglaya', x: 1010, y: 108, r: 14 }],
     update,
     draw,
   };
