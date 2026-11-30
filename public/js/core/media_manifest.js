@@ -13,6 +13,32 @@
 //    кинохронику).
 // ============================================================================
 
+// Автоматический выбор источника медиа (локальные файлы из assets/ + jsDelivr CDN):
+// - На вашем компьютере (localhost / 127.0.0.1 / file://) игра всегда берёт локальные файлы из public/assets/...
+// - На Render.com (если вписать cdnBase ниже) все относительные пути "assets/..." автоматически пойдут через jsDelivr!
+// - Можно также вписать полную ссылку "https://cdn.jsdelivr.net/..." прямо в конкретное поле file — она сработает везде.
+export const MEDIA_CDN = {
+  cdnBase: "", // например: "https://cdn.jsdelivr.net/gh/логин/репо@main/public/"
+  useCdnOnLocalhost: false,
+};
+
+export function resolveMediaUrl(file) {
+  if (!file || typeof file !== "string") return null;
+  const trimmed = file.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("data:") || trimmed.startsWith("blob:")) return trimmed;
+  const isLocal = typeof location === "undefined"
+    || location.protocol === "file:"
+    || location.hostname === "localhost"
+    || location.hostname === "127.0.0.1"
+    || location.hostname === "";
+  if (MEDIA_CDN.cdnBase && (!isLocal || MEDIA_CDN.useCdnOnLocalhost)) {
+    const base = MEDIA_CDN.cdnBase.replace(/\/+$/, "") + "/";
+    return base + trimmed.replace(/^\/+/, "");
+  }
+  return trimmed;
+}
+
 export const MEDIA_MANIFEST = {
   // --------------------------------------------------------------------------
   // ФОНОВАЯ МУЗЫКА (BGM) — отдельная запись на КАЖДУЮ локацию и мини-игру
