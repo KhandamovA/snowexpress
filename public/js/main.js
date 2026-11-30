@@ -3369,7 +3369,9 @@ function triggerInteract() {
     else if (near === "sparklers") {
       me.sparklerT = 5.0;
       if (!soloMode && players[1 - activeIdx]) players[1 - activeIdx].sparklerT = 5.0;
-      tailScene.spawnSparkler(me.x + me.dir * 7, me.y - 22, true);
+      const spRes = tailScene.spawnSparkler(me.x + me.dir * 7, me.y - 22, true);
+      coop.send({ type: "sparkler", dur: 5.0 });
+      coop.send({ type: "world_fx", kind: "tail_star", santa: Boolean(spRes && spRes.santaTriggered) });
       audio.sparklerIgnite();
       hud.showToast("Зажгли бенгальский огонь на площадке! ✨");
     } else {
@@ -3678,8 +3680,8 @@ function triggerSip() {
 
 function triggerSparkle() {
   if (screenState !== "game" || paused || cutscene.isActive() || currentSceneName === "prologue") return;
+  const p = players[activeIdx];
   if (currentSceneName === "ch5_springs") {
-    const p = players[activeIdx];
     ch5SpringsScene.spawnBurst(p.x + p.dir * 7, p.y - 20, "#ffb84d", 8);
     audio.chime(740, 0.18);
     if (Math.abs(p.x - 1350) < 48 && !quest.ch5Mandarin3) {
@@ -3700,7 +3702,6 @@ function triggerSparkle() {
     return;
   }
   if (currentSceneName === "ch4_post_yard") {
-    const p = players[activeIdx];
     ch4PostYardScene.spawnBurst(p.x + p.dir * 7, p.y - 20, "#ffe28a", 8);
     audio.chime(740, 0.18);
     if (Math.abs(p.x - 920) < 46 && !quest.ch4Letter2) {
@@ -3711,14 +3712,16 @@ function triggerSparkle() {
     return;
   }
   const sc = getActiveScene();
-  const p = players[activeIdx];
   const other = players[1 - activeIdx];
   const close = !soloMode && Math.hypot(p.x - other.x, p.y - other.y) < 42;
   p.sparklerT = 5.0;
   if (close) other.sparklerT = 5.0;
   coop.send({ type: "sparkler", dur: 5.0 });
   if (sc.spawnSparkler) {
-    sc.spawnSparkler(p.x + p.dir * 7, p.y - 22, close || currentSceneName === "tail_deck");
+    const spRes = sc.spawnSparkler(p.x + p.dir * 7, p.y - 22, close || currentSceneName === "tail_deck");
+    if (currentSceneName === "tail_deck") {
+      coop.send({ type: "world_fx", kind: "tail_star", santa: Boolean(spRes && spRes.santaTriggered) });
+    }
     if (close) sc.spawnSparkler(other.x + other.dir * 7, other.y - 22, false);
   }
   audio.sparklerIgnite();

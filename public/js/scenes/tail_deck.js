@@ -96,8 +96,9 @@ export function createTailDeckScene(getQuest) {
       });
     }
     if (extra) {
-      launchShootingStar(true);
+      return launchShootingStar(true);
     }
+    return { santaTriggered: false };
   }
 
   function spawnSnowball(pl, onAudio) {

@@ -1,3 +1,4 @@
+import { drawPixelText } from "../core/pixel_font.js";
 import { PAL, VIEW_W, VIEW_H, COAT_OPTIONS, SCARF_OPTIONS } from "../core/palette.js";
 import { drawPlayer } from "../entities/player.js";
 import {
