@@ -444,7 +444,14 @@ const coop = createCoopClient({
     if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
     if (screenState === "play") hud.showToast("Напарник временно отключился");
   },
-  onPartnerScene() {
+  onPartnerScene(scName, msg) {
+    if (msg && typeof msg.slot === "number" && players[msg.slot]) {
+      const tPl = players[msg.slot];
+      if (typeof msg.x === "number") tPl.x = msg.x;
+      if (typeof msg.y === "number") tPl.y = msg.y;
+      if (msg.dir === -1 || msg.dir === 1) tPl.dir = msg.dir;
+      tPl.moving = false;
+    }
     if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
   },
   onCoopStart(code) {
@@ -634,7 +641,7 @@ const cutscene = createCutsceneEngine({
     if (syncForce && !soloMode && coop.hasPartner() && activeIdx === ctrlSlot) {
       coop.send({ type: "scene_force", scene: sceneName, entrySide: entrySide || null });
     } else {
-      coop.send({ type: "scene", scene: sceneName });
+      coop.send({ type: "scene", scene: sceneName, x: Math.round(players[activeIdx].x), y: Math.round(players[activeIdx].y), dir: players[activeIdx].dir });
     }
     if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
   },
@@ -1315,7 +1322,6 @@ function switchScene(sceneName, runPrologueCutscene = false, entrySide = null) {
   audio.setBgmTrack(sceneName);
   if (sceneName === "ch8_hall" && ch8HallScene.onEnter) ch8HallScene.onEnter();
   if (audio.setDucking) audio.setDucking(sceneName === "ch8_hall" && ch8HallScene.hasActiveAudioVideo && ch8HallScene.hasActiveAudioVideo());
-  coop.send({ type: "scene", scene: sceneName });
   cam.x = 0; cam.y = 0;
   if (typeof ch2FairScene !== "undefined" && ch2FairScene.resetRide) ch2FairScene.resetRide(players);
   if (typeof ch3PassScene !== "undefined" && ch3PassScene.resetSit) ch3PassScene.resetSit();
@@ -1486,6 +1492,12 @@ function switchScene(sceneName, runPrologueCutscene = false, entrySide = null) {
     players[1].x = fromLeft ? 70 : 224; players[1].y = 126; players[1].dir = fromLeft ? 1 : -1;
     cam.x = Math.max(0, Math.min(diningScene.worldWidth - VIEW_W, players[activeIdx].x - VIEW_W / 2));
     document.getElementById("pauseSubtitle").textContent = "Вагон-ресторан «У коричного рога»";
+  }
+  const meSw = players[activeIdx];
+  if (meSw) {
+    coop.send({ type: "scene", scene: sceneName, x: Math.round(meSw.x), y: Math.round(meSw.y), dir: meSw.dir });
+  } else {
+    coop.send({ type: "scene", scene: sceneName });
   }
 }
 

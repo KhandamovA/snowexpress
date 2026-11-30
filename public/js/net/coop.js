@@ -72,7 +72,7 @@ export function createCoopClient(callbacks) {
         if (callbacks.onPartnerSip) callbacks.onPartnerSip(msg);
       } else if (msg.type === "partner_scene") {
         partnerScene = msg.scene || partnerScene;
-        if (callbacks.onPartnerScene) callbacks.onPartnerScene(partnerScene);
+        if (callbacks.onPartnerScene) callbacks.onPartnerScene(partnerScene, msg);
       } else if (msg.type === "scene_change") {
         partnerScene = msg.scene || partnerScene;
         if (callbacks.onSceneChange) callbacks.onSceneChange(msg.scene, msg.entrySide || null);

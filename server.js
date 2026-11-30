@@ -331,8 +331,8 @@ server.on('upgrade', (req, socket) => {
       } else if (room && room.has(playerId)) {
         const p = room.get(playerId);
         if (data.type === 'move') {
-          p.x = Math.max(16, Math.min(396, Number(data.x) || p.x));
-          p.y = Math.max(116, Math.min(134, Number(data.y) || p.y));
+          if (Number.isFinite(Number(data.x))) p.x = Math.max(0, Math.min(2400, Number(data.x)));
+          if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(640, Number(data.y)));
           p.dir = data.dir === -1 ? -1 : 1; p.moving = Boolean(data.moving);
           broadcast(room, { type: 'player_move', player: ser(p) }, playerId);
         } else if (data.type === 'wardrobe') {
@@ -349,7 +349,11 @@ server.on('upgrade', (req, socket) => {
           broadcast(room, { type: 'player_sip', id: playerId, slot: p.slot, sipsLeft: p.sipsLeft });
         } else if (data.type === 'scene') {
           p.scene = String(data.scene || 'prologue').slice(0, 24);
-          broadcast(room, { type: 'partner_scene', id: playerId, slot: p.slot, scene: p.scene }, playerId);
+          if (Number.isFinite(Number(data.x))) p.x = Math.max(0, Math.min(2400, Number(data.x)));
+          if (Number.isFinite(Number(data.y))) p.y = Math.max(0, Math.min(640, Number(data.y)));
+          if (data.dir === -1 || data.dir === 1) p.dir = data.dir;
+          p.moving = false;
+          broadcast(room, { type: 'partner_scene', id: playerId, slot: p.slot, scene: p.scene, x: p.x, y: p.y, dir: p.dir }, playerId);
         } else if (data.type === 'scene_force') {
           const sc = String(data.scene || 'prologue').slice(0, 24);
           if (meta) meta.scene = sc;
