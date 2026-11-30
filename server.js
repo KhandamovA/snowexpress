@@ -361,6 +361,10 @@ server.on('upgrade', (req, socket) => {
           broadcast(room, { type: 'scene_change', scene: sc, entrySide: data.entrySide || null }, playerId);
         } else if (data.type === 'cutscene_start') {
           broadcast(room, { type: 'cutscene_start', id: String(data.id || '').slice(0, 32), controllerSlot: Number(data.controllerSlot) || 0 }, playerId);
+        } else if (data.type === 'firework_launch') {
+          broadcast(room, { type: 'firework_launch', slot: p.slot, tx: Number(data.tx) || 128, ty: Number(data.ty) || 40, shapeIdx: Number(data.shapeIdx) || 0, launched: Number(data.launched) || 0 }, playerId);
+        } else if (data.type === 'firework_finish') {
+          broadcast(room, { type: 'firework_finish', slot: p.slot }, playerId);
         } else if (data.type === 'world_fx') {
           broadcast(room, { type: 'world_fx', kind: String(data.kind || '').slice(0, 32), x: Number(data.x) || 0, y: Number(data.y) || 0, santa: Boolean(data.santa) }, playerId);
         } else if (data.type === 'cutscene_step') {

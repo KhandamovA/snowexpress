@@ -4,7 +4,7 @@ import { drawPixelText } from "../core/pixel_font.js";
 // Chapter 8 Grand Finale Minigame: «Новогодний салют вдвоём» (2027!)
 // Powerful multi-layered pixel fireworks (double crowns, 4-point glowing comet trails, crackling gold glitters,
 // sky-flash lighting & snow reflections!) over a richly detailed Festive Square 00:00 skyline!
-export function createFireworksMinigame({ audio, canvas, onComplete, onFinish }) {
+export function createFireworksMinigame({ audio, canvas, onComplete, onFinish, onLaunch, onFinishSync }) {
   let active = false;
   let phase = "countdown"; // "countdown" -> "play" -> "finale" -> "done"
   let phaseT = 0;
@@ -128,20 +128,48 @@ export function createFireworksMinigame({ audio, canvas, onComplete, onFinish })
     }
   }
 
-  function launchRocket(tx, ty, shapeIdx = selectedShape) {
+  function triggerFinaleIfReady() {
+    if (launched >= 100 && phase === "play") {
+      phase = "finale"; phaseT = 0;
+      spawnBurst(86, 34, "heart");
+      spawnBurst(170, 34, "heart");
+      spawnBurst(128, 22, "willow");
+    }
+  }
+
+  function launchRocket(tx, ty, shapeIdx = selectedShape, fromRemote = false) {
+    const sIdx = ((shapeIdx || 0) % SHAPES.length + SHAPES.length) % SHAPES.length;
     const startX = 48 + Math.random() * (VIEW_W - 96);
     const targetX = Math.max(26, Math.min(VIEW_W - 26, tx ?? (36 + Math.random() * (VIEW_W - 72))));
     const targetY = Math.max(16, Math.min(72, ty ?? (20 + Math.random() * 42)));
     rockets.push({
       x: startX, y: 112,
       tx: targetX, ty: targetY,
-      shape: SHAPES[shapeIdx % SHAPES.length].id,
-      col: SHAPES[shapeIdx % SHAPES.length].col,
+      shape: SHAPES[sIdx].id,
+      col: SHAPES[sIdx].col,
       t: 0, dur: 0.44 + Math.random() * 0.14,
       sx: startX, sy: 112,
     });
     launched++;
-    if (audio && audio.chime) audio.chime(660 + (shapeIdx * 70), 0.12);
+    if (audio && audio.chime) audio.chime(660 + (sIdx * 70), 0.12);
+    if (!fromRemote && onLaunch) {
+      onLaunch({ tx: Math.round(targetX), ty: Math.round(targetY), shapeIdx: sIdx, launched });
+    }
+    triggerFinaleIfReady();
+  }
+
+  function launchRemoteRocket(tx, ty, shapeIdx, remoteTotal) {
+    if (!active) return;
+    if (phase === "countdown") { phase = "play"; phaseT = 0; }
+    launchRocket(tx, ty, shapeIdx, true);
+    if (typeof remoteTotal === "number" && remoteTotal > launched) {
+      launched = remoteTotal;
+      triggerFinaleIfReady();
+    }
+  }
+
+  function setShape(idx) {
+    if (typeof idx === "number" && idx >= 0 && idx < SHAPES.length) selectedShape = idx;
   }
 
   function savePostcard() {
@@ -157,12 +185,14 @@ export function createFireworksMinigame({ audio, canvas, onComplete, onFinish })
     a.click();
   }
 
-  function finishGame() {
+  function finishGame(fromRemote = false) {
     if (!active) return;
     active = false;
+    if (!fromRemote && onFinishSync) onFinishSync();
     const cb = onComplete || onFinish;
     if (cb) cb();
   }
+  function finishFromRemote() { finishGame(true); }
 
   function handleKey(code) {
     if (!active) return false;
@@ -471,5 +501,5 @@ export function createFireworksMinigame({ audio, canvas, onComplete, onFinish })
     drawPixelText(spx, "ФИНАЛ", 234, VIEW_H - 12, PAL.cream, { scale: 1 });
   }
 
-  return { start, stop, update, draw, handleKey, handleClick, isActive: () => active };
+  return { start, stop, update, draw, handleKey, handleClick, setShape, launchRemoteRocket, finishFromRemote, getScore: () => launched, isActive: () => active };
 }

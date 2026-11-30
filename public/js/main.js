@@ -191,6 +191,8 @@ const ch8EpilogueScene = createCh8EpilogueScene({
   },
 });
 const fireworksGame = createFireworksMinigame({
+  onLaunch: (info) => coop.send({ type: "firework_launch", ...info }),
+  onFinishSync: () => coop.send({ type: "firework_finish" }),
   audio,
   canvas,
   onLaunchRemote: (x, y, shapeIdx) => coop.send({ type: "ch8_firework", x, y, shapeIdx }),
@@ -497,6 +499,14 @@ const coop = createCoopClient({
   onCutsceneStep() {
     hud.closeDialogue();
     cutscene.advanceFromRemote();
+  },
+  onFireworkLaunch(msg) {
+    if (fireworksGame && fireworksGame.launchRemoteRocket) {
+      fireworksGame.launchRemoteRocket(msg.tx, msg.ty, msg.shapeIdx, msg.launched);
+    }
+  },
+  onFireworkFinish() {
+    if (fireworksGame && fireworksGame.finishFromRemote) fireworksGame.finishFromRemote();
   },
   onWorldFx(msg) {
     if (msg.kind === "tail_star") {
@@ -2253,7 +2263,7 @@ registerCoopMinigame("curling",      curlingGame,     (fn) => fn(false));
 registerCoopMinigame("fishing",      fishingGame,     (fn) => fn(false));
 registerCoopMinigame("bubbles",      bubblesGame,     (fn) => fn(false));
 registerCoopMinigame("orchestra",    orchestraGame,   (fn) => fn(false));
-registerCoopMinigame("fireworks",    fireworksGame,   (fn) => { audio.setBgmTrack("fireworks"); fn(); });
+registerCoopMinigame("fireworks",    fireworksGame,   (fn) => { hud.closeDialogue(); audio.setBgmTrack("fireworks"); fn(); });
 
 function syncQuest() {
   coop.send({ type: "quest_sync", quest });

@@ -78,6 +78,10 @@ export function createCoopClient(callbacks) {
         if (callbacks.onSceneChange) callbacks.onSceneChange(msg.scene, msg.entrySide || null);
       } else if (msg.type === "cutscene_start") {
         if (callbacks.onCutsceneStart) callbacks.onCutsceneStart(msg);
+      } else if (msg.type === "firework_launch") {
+        if (callbacks.onFireworkLaunch) callbacks.onFireworkLaunch(msg);
+      } else if (msg.type === "firework_finish") {
+        if (callbacks.onFireworkFinish) callbacks.onFireworkFinish(msg);
       } else if (msg.type === "world_fx") {
         if (callbacks.onWorldFx) callbacks.onWorldFx(msg);
       } else if (msg.type === "cutscene_step") {

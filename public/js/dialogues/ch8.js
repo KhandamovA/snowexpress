@@ -159,12 +159,11 @@ export function createCh8Dialogues({
         {
           label: "Встретить 00:00 и запустить салют вдвоём! 🎆",
           onPick: () => {
+            if (fireworksGame.start() === false) return;
             closeImportantDialogue();
             quest.ch8ClockWound = true;
             quest.ch8TreeLit = true;
             syncQuest();
-            coop.send({ type: "ch8_start_fireworks" });
-            fireworksGame.start();
           }
         },
         {
