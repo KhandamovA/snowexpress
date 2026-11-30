@@ -1,4 +1,4 @@
-import { VIEW_W, VIEW_H } from "./core/palette.js";
+import { PAL, VIEW_W, VIEW_H } from "./core/palette.js";
 import { createPixelRenderer } from "./core/pixel.js";
 import { drawPixelText } from "./core/pixel_font.js";
 import { createAudio } from "./core/audio.js";
