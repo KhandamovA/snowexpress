@@ -8,23 +8,38 @@ export function createCutsceneEngine({ getPlayers, onSay, onShowTicket, onHideTi
   let letterbox = 0; // 0..1 smooth animation
   let fadeAlpha = 0; // 0..1 screen fade
   let onCompleteCb = null;
+  let controllerSlot = 0;
+  let pendingRemoteSteps = 0;
 
   function isActive() { return active; }
   function getFadeAlpha() { return fadeAlpha; }
   function getLetterbox() { return letterbox; }
 
-  function start(steps, onComplete = null) {
+  function start(steps, onComplete = null, ctrlSlot = 0) {
     queue = steps.slice();
     current = null;
     active = true;
+    controllerSlot = ctrlSlot;
+    pendingRemoteSteps = 0;
     onCompleteCb = onComplete;
     nextStep();
+  }
+
+  function advanceFromRemote() {
+    if (!active) return;
+    if (current && (current.type === "say" || current.type === "showTicket")) {
+      if (current.type === "showTicket") onHideTicket();
+      nextStep();
+    } else {
+      pendingRemoteSteps++;
+    }
   }
 
   function stop() {
     active = false;
     queue = [];
     current = null;
+    pendingRemoteSteps = 0;
     onHideTicket();
   }
 
@@ -89,9 +104,14 @@ export function createCutsceneEngine({ getPlayers, onSay, onShowTicket, onHideTi
       case "say": {
         if (!current._init) {
           current._init = true;
+          if (pendingRemoteSteps > 0) {
+            pendingRemoteSteps--;
+            nextStep();
+            break;
+          }
           onSay(current.speaker, current.text, current.choices || null, () => {
             nextStep();
-          }, current.pos || "bottom");
+          }, current.pos || "bottom", controllerSlot);
         }
         break;
       }
@@ -99,11 +119,16 @@ export function createCutsceneEngine({ getPlayers, onSay, onShowTicket, onHideTi
       case "showTicket": {
         if (!current._init) {
           current._init = true;
+          if (pendingRemoteSteps > 0) {
+            pendingRemoteSteps--;
+            nextStep();
+            break;
+          }
           if (audio) { audio.chime(659.25, 0.25); setTimeout(() => audio.chime(880, 0.3), 120); }
           onShowTicket(() => {
             onHideTicket();
             nextStep();
-          });
+          }, controllerSlot);
         }
         break;
       }
@@ -145,7 +170,7 @@ export function createCutsceneEngine({ getPlayers, onSay, onShowTicket, onHideTi
           if (current._t >= half) {
             current._switched = true;
             fadeAlpha = 1;
-            if (onSceneSwitch) onSceneSwitch(current.scene, current.entrySide || null);
+            if (onSceneSwitch) onSceneSwitch(current.scene, current.entrySide || null, controllerSlot);
           }
         } else {
           const outT = current._t - half;
@@ -176,5 +201,5 @@ export function createCutsceneEngine({ getPlayers, onSay, onShowTicket, onHideTi
     }
   }
 
-  return { start, stop, update, renderOverlay, isActive, getFadeAlpha, getLetterbox };
+  return { start, stop, update, renderOverlay, isActive, getFadeAlpha, getLetterbox , advanceFromRemote, getControllerSlot: () => controllerSlot };
 }

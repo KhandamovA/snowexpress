@@ -478,9 +478,40 @@ const coop = createCoopClient({
     tPl.sipT = 1.15; tPl.sipsLeft = msg.sipsLeft;
   },
   onSceneChange(sceneName, entrySide) {
+    if (currentSceneName === sceneName && !cutscene.isActive()) return;
     cutscene.stop();
     hud.closeDialogue();
     switchScene(sceneName, false, entrySide);
+  },
+  onCutsceneStart(msg) {
+    if (msg.id === "ch1_smash") runTrainSmashCutscene(true, msg.controllerSlot ?? 0);
+    else if (msg.id === "ch2_carousel") runCarouselFinaleCutscene(true, msg.controllerSlot ?? 0);
+  },
+  onCutsceneStep() {
+    hud.closeDialogue();
+    cutscene.advanceFromRemote();
+  },
+  onWorldFx(msg) {
+    if (msg.kind === "tail_star") {
+      tailScene.launchShootingStar(false);
+      if (msg.santa) tailScene.triggerSantaFlyby(true);
+      audio.chime(880, 0.14);
+    } else if (msg.kind === "ch2_lantern") {
+      ch2FairScene.launchLantern(msg.x || 858, msg.y || 114);
+      audio.chime(783.99, 0.18);
+    } else if (msg.kind === "ch7_lantern") {
+      ch7BalloonScene.releaseBasketLantern(msg.x || 106);
+      audio.chime(659.25, 0.16);
+    } else if (msg.kind === "ch7_meteors") {
+      ch7BalloonScene.triggerMeteorShower();
+      audio.chime(783.99, 0.16);
+    } else if (msg.kind === "ch7_burner") {
+      ch7BalloonScene.triggerBurner();
+      audio.chime(392, 0.2);
+    } else if (msg.kind === "ch8_lantern") {
+      if (ch8OverlookScene && ch8OverlookScene.launchSkyLantern) ch8OverlookScene.launchSkyLantern();
+      audio.chime(783.99, 0.16);
+    }
   },
   onSyncDlg(msg) {
     const p = msg.payload;
@@ -565,13 +596,47 @@ hud = createHud({
 
 const cutscene = createCutsceneEngine({
   getPlayers: () => players,
-  onSay: (speaker, text, choices, done, pos) => hud.showCutsceneSay(speaker, text, choices, done, pos),
-  onShowTicket: (done) => hud.showTicketPopup(done),
+  onSay: (speaker, text, choices, done, pos, ctrlSlot = 0) => {
+    const isObs = !soloMode && coop.hasPartner() && activeIdx !== ctrlSlot;
+    if (isObs) {
+      const labels = (choices && choices.length) ? choices.map((c) => c.label) : ["Дальше"];
+      hud.openObserverDialogue(speaker, text, labels, pos);
+      return;
+    }
+    hud.showCutsceneSay(
+      speaker, text, choices,
+      () => {
+        if (!soloMode && coop.hasPartner()) coop.send({ type: "cutscene_step" });
+        done();
+      },
+      pos,
+      (replyText, nextLabel) => {
+        if (!soloMode && coop.hasPartner()) {
+          coop.send({ type: "sync_dlg", payload: { kind: "open", speaker, text: replyText, labels: [nextLabel || "Дальше"], pos } });
+        }
+      }
+    );
+  },
+  onShowTicket: (done, ctrlSlot = 0) => {
+    const isObs = !soloMode && coop.hasPartner() && activeIdx !== ctrlSlot;
+    if (isObs) {
+      hud.showTicketPopup(null, true);
+      return;
+    }
+    hud.showTicketPopup(() => {
+      if (!soloMode && coop.hasPartner()) coop.send({ type: "cutscene_step" });
+      done();
+    }, false);
+  },
   onHideTicket: () => hud.hideTicketPopup(),
-  onSceneSwitch: (sceneName, entrySide) => {
+  onSceneSwitch: (sceneName, entrySide, ctrlSlot = 0) => {
     switchScene(sceneName, false, entrySide);
-    coop.send({ type: "scene", scene: sceneName });
-  if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
+    if (!soloMode && coop.hasPartner() && activeIdx === ctrlSlot) {
+      coop.send({ type: "scene_force", scene: sceneName, entrySide: entrySide || null });
+    } else {
+      coop.send({ type: "scene", scene: sceneName });
+    }
+    if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
   },
   audio,
 });
@@ -1272,7 +1337,7 @@ function switchScene(sceneName, runPrologueCutscene = false, entrySide = null) {
     if (runPrologueCutscene) {
       cutscene.start(prologueScene.buildCutsceneSteps(soloMode), () => {
         hud.showToast("Добро пожаловать в «Снежный экспресс»! Слева дверь в пассажирский вагон.");
-      });
+      }, 0);
     }
   } else if (sceneName === "passenger_car") {
     const startX = entrySide === "left" ? 42 : 368;
@@ -2109,6 +2174,7 @@ document.getElementById("dbgRefill").addEventListener("click", () => {
 // Actions
 
 function syncPartnerVisibility() {
+  if (cutscene.isActive()) return;
   if (soloMode) {
     players[0].hidden = false;
     players[1].hidden = false;
@@ -2465,7 +2531,11 @@ function talkToSnowmen() {
 }
 
 
-function runTrainSmashCutscene() {
+function runTrainSmashCutscene(fromRemote = false, ctrlSlot = activeIdx) {
+  if (!fromRemote && !soloMode && coop.hasPartner()) {
+    if (!requirePartnerHere()) return;
+    coop.send({ type: "cutscene_start", id: "ch1_smash", controllerSlot: activeIdx });
+  }
   quest.snowmenDone = true;
   quest.ch1Completed = false; // Keep Snow Castle visible until the train physically smashes it!
   ch1LaneScene.resetSmash();
@@ -2498,7 +2568,7 @@ function runTrainSmashCutscene() {
     quest.ch1Completed = true;
     syncQuest();
     hud.showToast("Снова в «Снежном экспрессе»! Новые попутчики уже в пассажирском вагоне ✨");
-  });
+  }, ctrlSlot);
 }
 
 function talkToTimofeyCh1() {
@@ -2530,7 +2600,11 @@ function talkToTimofeyCh1() {
 }
 
 
-function runCarouselFinaleCutscene() {
+function runCarouselFinaleCutscene(fromRemote = false, ctrlSlot = activeIdx) {
+  if (!fromRemote && !soloMode && coop.hasPartner()) {
+    if (!requirePartnerHere()) return;
+    coop.send({ type: "cutscene_start", id: "ch2_carousel", controllerSlot: activeIdx });
+  }
   ch2FairScene.setFinaleMode(true);
   cam.x = 804; // Center camera cleanly on the Carousel (x=928) & Aglaya (x=1010), not the Ferris Wheel!
   audio.crystalBell();
@@ -2570,7 +2644,7 @@ function runCarouselFinaleCutscene() {
     syncQuest();
     audio.crystalBell();
     hud.showToast("Карусель работает! Получен «Ледяной колокольчик» на ёлку ✨");
-  });
+  }, ctrlSlot);
 }
 
 function talkToAglayaFair() {
@@ -3391,6 +3465,7 @@ function triggerInteract() {
       hud.showToast("Поднимаемся на гигантском Колесе обозрения! ✨ (E — сойти)");
     } else if (near === "lanterns") {
       ch2FairScene.launchLantern(858, 114);
+      coop.send({ type: "world_fx", kind: "ch2_lantern", x: 858, y: 114 });
       audio.chime(783.99, 0.22);
       hud.showToast("Бумажный фонарик уплыл к звёздам ✨");
     } else if (near === "carousel") {
@@ -3974,7 +4049,8 @@ canvas.addEventListener("click", (e) => {
   const vy = ((e.clientY - rect.top) / rect.height) * VIEW_H;
   const wx = vx + Math.floor(cam.x);
   if (currentSceneName === "tail_deck" && vy < 82) {
-    tailScene.launchShootingStar(true);
+    const starRes = tailScene.launchShootingStar(true);
+    coop.send({ type: "world_fx", kind: "tail_star", santa: Boolean(starRes && starRes.santaTriggered) });
     audio.chime(880, 0.16);
     return;
   }

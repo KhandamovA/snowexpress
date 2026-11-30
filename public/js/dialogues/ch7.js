@@ -313,7 +313,9 @@ export function createCh7Dialogues({
 
   function interactBalloonLantern() {
     const pl = players[getActiveIdx()];
-    ch7BalloonScene.releaseBasketLantern(pl ? pl.x - 4 : 106);
+    const lx = pl ? pl.x - 4 : 106;
+    ch7BalloonScene.releaseBasketLantern(lx);
+    coop.send({ type: "world_fx", kind: "ch7_lantern", x: lx });
     audio.chime(659.25, 0.2);
     setTimeout(() => audio.chime(880, 0.22), 120);
     hud.showToast("Отпустили фонарик с борта — он поплыл в темноту 🏮");
@@ -321,6 +323,7 @@ export function createCh7Dialogues({
 
   function interactBalloonBurner() {
     const info = ch7BalloonScene.triggerBurner();
+    coop.send({ type: "world_fx", kind: "ch7_burner" });
     audio.chime(392, 0.25);
     setTimeout(() => audio.chime(587.33, 0.22), 120);
     if (info && info.reachedNewZone) {
@@ -341,6 +344,7 @@ export function createCh7Dialogues({
 
   function interactBalloonStars() {
     ch7BalloonScene.triggerMeteorShower();
+    coop.send({ type: "world_fx", kind: "ch7_meteors" });
     audio.chime(783.99, 0.18);
     setTimeout(() => audio.chime(987.77, 0.22), 110);
     setTimeout(() => audio.chime(1046.5, 0.26), 220);

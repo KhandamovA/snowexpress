@@ -244,6 +244,7 @@ export function createCh8Dialogues({
 
   function interactLanternLaunch() {
     ch8StationScene.launchSkyLantern();
+    coop.send({ type: "world_fx", kind: "ch8_lantern" });
     audio.chime(659.25, 0.2);
     setTimeout(() => audio.chime(880, 0.24), 120);
     hud.showToast("Отпустили парный бумажный фонарик прямо в северное сияние 🏮");

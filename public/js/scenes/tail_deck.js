@@ -66,7 +66,7 @@ export function createTailDeckScene(getQuest) {
   }
 
   function launchShootingStar(fromUser = false) {
-    if (fromUser) triggerSantaFlyby(false);
+    const santaTriggered = fromUser ? triggerSantaFlyby(false) : false;
     // Random origin across the upper night sky & varied dramatic angle!
     const fromRight = Math.random() > 0.25;
     const sx = fromRight ? (95 + Math.random() * 100) : (25 + Math.random() * 75);
@@ -83,6 +83,7 @@ export function createTailDeckScene(getQuest) {
       trail: [],
       dustAcc: 0,
     });
+    return { santaTriggered };
   }
 
   function spawnSparkler(x, y, extra) {

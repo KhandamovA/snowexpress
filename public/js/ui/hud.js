@@ -51,7 +51,7 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
   document.getElementById("dlgClose").addEventListener("click", closeDialogue);
 
   // Cutscene dialogue display (supports choices [1..N] or "Далее [1]")
-  function showCutsceneSay(speaker, text, choices, onDone, pos = "bottom") {
+  function showCutsceneSay(speaker, text, choices, onDone, pos = "bottom", onReplyShown = null) {
     dlgBox.classList.toggle("pos-top", pos === "top");
     dialogueOpen = true;
     cutsceneDoneCb = onDone;
@@ -66,6 +66,7 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
           audio.chime(587.33, 0.14);
           if (c.reply) {
             dlgText.textContent = c.reply;
+            if (typeof onReplyShown === "function") onReplyShown(c.reply, c.nextLabel || "Дальше");
             dlgChoices.innerHTML = "";
             dlgChoices.appendChild(makeChoiceBtn(1, c.nextLabel || "Дальше", () => {
               audio.chime(523.25, 0.12);
@@ -85,13 +86,29 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
     dlgBox.classList.add("open");
   }
 
-  // Golden Ticket Popup in Prologue Cutscene
-  function showTicketPopup(onConfirm) {
-    ticketDoneCb = onConfirm;
+  // Golden Ticket Popup in Prologue Cutscene (supports observer mode in online co-op!)
+  let ticketDefaultLabel = null;
+  function showTicketPopup(onConfirm, isObserver = false) {
+    const btn = document.getElementById("btnTicketOk");
+    if (btn && ticketDefaultLabel === null) ticketDefaultLabel = btn.textContent;
+    ticketDoneCb = isObserver ? null : onConfirm;
+    if (btn) {
+      btn.disabled = Boolean(isObserver);
+      btn.style.opacity = isObserver ? "0.65" : "";
+      btn.style.cursor = isObserver ? "not-allowed" : "";
+      btn.textContent = isObserver ? "Ждём, пока хост возьмёт билеты..." : (ticketDefaultLabel || "Взять билеты");
+    }
     ticketOverlay.classList.remove("hidden");
   }
   function hideTicketPopup() {
     ticketDoneCb = null;
+    const btn = document.getElementById("btnTicketOk");
+    if (btn) {
+      btn.disabled = false;
+      btn.style.opacity = "";
+      btn.style.cursor = "";
+      if (ticketDefaultLabel !== null) btn.textContent = ticketDefaultLabel;
+    }
     ticketOverlay.classList.add("hidden");
   }
   document.getElementById("btnTicketOk").addEventListener("click", () => {
@@ -104,7 +121,7 @@ export function createHud({ audio, saveManager, getPlayers, getActiveIdx, getQue
   function isTicketOpen() { return !ticketOverlay.classList.contains("hidden"); }
   function confirmTicket() {
     const btn = document.getElementById("btnTicketOk");
-    if (btn && isTicketOpen()) btn.click();
+    if (btn && !btn.disabled && isTicketOpen()) btn.click();
   }
 
   // Interactive NPC dialogue (Boris / Shurik)

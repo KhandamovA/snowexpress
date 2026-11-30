@@ -355,6 +355,12 @@ server.on('upgrade', (req, socket) => {
           if (meta) meta.scene = sc;
           for (const pl of room.values()) pl.scene = sc;
           broadcast(room, { type: 'scene_change', scene: sc, entrySide: data.entrySide || null }, playerId);
+        } else if (data.type === 'cutscene_start') {
+          broadcast(room, { type: 'cutscene_start', id: String(data.id || '').slice(0, 32), controllerSlot: Number(data.controllerSlot) || 0 }, playerId);
+        } else if (data.type === 'world_fx') {
+          broadcast(room, { type: 'world_fx', kind: String(data.kind || '').slice(0, 32), x: Number(data.x) || 0, y: Number(data.y) || 0, santa: Boolean(data.santa) }, playerId);
+        } else if (data.type === 'cutscene_step') {
+          broadcast(room, { type: 'cutscene_step', fromSlot: p.slot }, playerId);
         } else if (data.type === 'sync_dlg') {
           broadcast(room, { type: 'sync_dlg', fromSlot: p.slot, payload: data.payload }, playerId);
         } else if (data.type === 'carousel_ride') {

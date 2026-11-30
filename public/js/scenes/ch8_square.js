@@ -61,7 +61,7 @@ export function createCh8SquareScene(getQuest) {
     potap:         { x: 610, y: 358, radius: 28 },
     arkady:        { x: 658, y: 344, radius: 26 },
     lumen:         { x: 666, y: 292, radius: 26 },
-    aglayaDance:   { x: 696, y: 222, radius: 32 },
+    aglayaDance:   { x: 696, y: 230, radius: 34 },
   };
 
   function pushOutSegment(px, py, ax, ay, bx, by, rx, ry) {
@@ -1034,7 +1034,7 @@ export function createCh8SquareScene(getQuest) {
       { y: 318, draw: () => drawIsoTable(R, 606, 314, -1, t) },
 
       // ALL 15 BELOVED COMPANIONS (Authentic 1-to-1 Imbir & Boris!)
-      { y: 218, draw: () => drawAglaya(R, 698, 218, t, { withOrgan: true, playing: true, flip: true }) },
+      { y: 236, draw: () => drawAglaya(R, 712, 236, t, { withOrgan: true, playing: true, flip: true }) },
       { y: 278, draw: () => drawActorHedgehog(R, 344, 278, t, { flip: false }) },
       { y: 292, draw: () => drawImbir(R, 152, 292, t, false) }, // Authentic 1-to-1 Gingerbread Baker Imbir!
       { y: 348, draw: () => drawPlyukh(R, 176, 348, t, false) },

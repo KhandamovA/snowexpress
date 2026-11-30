@@ -41,6 +41,7 @@ export function createCh4Dialogues({
             if (!requirePartnerHere("Чтобы отправиться обратно в вагон, нужно подождать второго пассажира!")) return;
             audio.trainWhistle();
             hud.showToast("Поезд трогается! Загляните к почтовому ящику в ресторане и к Шурику за печеньем!");
+            coop.send({ type: "scene_force", scene: "dining_car", entrySide: "left" });
             transitionToCar("dining_car", "left", "Поезд трогается! Загляните к почтовому ящику и к Шурику!");
           }
         },

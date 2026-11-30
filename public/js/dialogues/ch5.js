@@ -48,6 +48,7 @@ export function createCh5Dialogues({
             closeImportantDialogue();
             if (!requirePartnerHere()) return;
             audio.trainWhistle();
+            coop.send({ type: "scene_force", scene: "dining_car", entrySide: "left" });
             transitionToCar("dining_car", "left", "Поезд трогается! Загляните к Борису и Капибаре Юдзу в вагоне-ресторане!");
           }
         },
