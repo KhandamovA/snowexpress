@@ -4,7 +4,7 @@ import { drawPixelText } from "./core/pixel_font.js";
 import { createAudio } from "./core/audio.js";
 import { createCutsceneEngine } from "./core/cutscene.js";
 import { createSaveManager } from "./core/saves.js";
-import { createInitialPlayers } from "./entities/player.js";
+import { createInitialPlayers, drawPlayer } from "./entities/player.js";
 import { createMenuBg } from "./scenes/menu_bg.js";
 import { createPrologueScene } from "./scenes/prologue.js";
 import { createDiningCarScene } from "./scenes/dining_car.js";
