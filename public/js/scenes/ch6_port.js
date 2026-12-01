@@ -562,7 +562,7 @@ export function createCh6PortScene(getQuest) {
     const near = showHint ? getNearestSpot(players[activeIdx]) : null;
     if (near && spots[near]) {
       const sp = spots[near];
-      const hy = (near === "pierBench" ? 66 : 70) + Math.floor(Math.sin(t * 5) * 2);
+      const hy = (near === "pierBench" ? 54 : 70) + Math.floor(Math.sin(t * 5) * 2);
       px(sp.x - 6, hy, 12, 10, PAL.ink);
       px(sp.x - 5, hy + 1, 10, 8, PAL.gold);
       px(sp.x - 2, hy + 3, 4, 1, PAL.ink);

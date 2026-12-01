@@ -243,11 +243,10 @@
     </div>
 
     <div class="toast" id="toast"></div>
-  </div>
 
     <!-- ===== CHAPTER 7 PIXEL PHOTOBOOTH MODAL ===== -->
     <div class="modal-overlay hidden" id="photoOverlay" style="z-index:48;">
-      <div class="menu-card" style="width:min(470px,94%); text-align:center;">
+      <div class="px-card" style="width:min(470px,94%); text-align:center;">
         <div class="menu-title" style="font-size:16px; margin-bottom:6px;">📸 Пиксельная фотобудка</div>
         <canvas id="photoCanvas" width="640" height="440" style="width:320px; height:220px; image-rendering:pixelated; border:3px solid #e6b85c; background:#0d1a38; display:block; margin:6px auto 10px;"></canvas>
         <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:8px;">
@@ -261,8 +260,8 @@
     </div>
 
     <!-- ===== CHAPTER 8 PERSONAL WISH LANTERN MODAL (ONLY YOUR OWN WISHES!) ===== -->
-    <div class="modal-overlay hidden" id="wishOverlay">
-      <div class="menu-card" style="width:min(440px,92%); text-align:center;">
+    <div class="modal-overlay hidden" id="wishOverlay" style="z-index:48;">
+      <div class="px-card" style="width:min(440px,92%); text-align:center;">
         <div class="menu-title" style="font-size:16px; margin-bottom:6px;">🏮 Наш фонарик желаний (2027)</div>
         <div style="font-size:0.75rem; color:#d8e4f5; margin-bottom:8px;">Выберите цвет огонька и впишите пожелание на 2027 год — на ёлке будут гореть только ваши фонарики.</div>
         <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
@@ -278,6 +277,8 @@
           <button class="debug-mini-btn" id="wishCloseBtn" type="button">Закрыть</button>
         </div>
       </div>
+    </div>
+
     </div>
 
   <script type="module" src="js/main.js"></script>

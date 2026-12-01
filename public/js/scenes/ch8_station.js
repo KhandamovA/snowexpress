@@ -558,7 +558,7 @@ export function createCh8StationScene(getQuest) {
     const near = showHint ? getNearestSpot(players[activeIdx]) : null;
     if (near && spots[near]) {
       const sp = spots[near];
-      const hy = 64 + Math.floor(Math.sin(t * 5) * 2);
+      const hy = (near === "stationBench" ? 50 : 64) + Math.floor(Math.sin(t * 5) * 2);
       px(sp.x - 6, hy, 12, 10, PAL.ink); px(sp.x - 5, hy + 1, 10, 8, PAL.gold);
       px(sp.x - 2, hy + 3, 4, 1, PAL.ink); px(sp.x - 2, hy + 5, 3, 1, PAL.ink);
       px(sp.x - 2, hy + 7, 4, 1, PAL.ink); px(sp.x - 2, hy + 3, 1, 5, PAL.ink);

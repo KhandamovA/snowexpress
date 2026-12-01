@@ -362,6 +362,7 @@ export function createCh7Dialogues({
             closeImportantDialogue();
             audio.chime(523.25, 0.22);
             hud.showToast("Плавно снижаемся обратно к лесу... 🎈");
+            coop.send({ type: "world_fx", kind: "ch7_descent" });
             ch7BalloonScene.startDescent(() => {
               coop.send({ type: "scene_force", scene: "ch7_theater", entrySide: "balloon" });
               transitionToCar("ch7_theater", "balloon", "Мягко сели на поляне у театра");

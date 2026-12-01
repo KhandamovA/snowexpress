@@ -1133,7 +1133,7 @@ export function createCh8Platform934Scene(getQuest) {
     const near = showHint && !benchSeats[activeIdx] ? getNearestSpot(players[activeIdx]) : null;
     if (near && spots[near]) {
       const sp = spots[near];
-      const hy = sp.y - 46 + Math.floor(Math.sin(t * 5) * 2);
+      const hy = sp.y - (near === "castleBench" ? 56 : 46) + Math.floor(Math.sin(t * 5) * 2);
       wpx(sp.x - 6, hy, 12, 10, PAL.ink); wpx(sp.x - 5, hy + 1, 10, 8, PAL.gold);
       wpx(sp.x - 2, hy + 3, 4, 1, PAL.ink); wpx(sp.x - 2, hy + 5, 3, 1, PAL.ink);
       wpx(sp.x - 2, hy + 7, 4, 1, PAL.ink); wpx(sp.x - 2, hy + 3, 1, 5, PAL.ink);
@@ -1155,7 +1155,7 @@ export function createCh8Platform934Scene(getQuest) {
     toggleScope,
     isLocked,
     resetActivities,
-    spawnBurst,
+    spawnBurst, getNpcHitboxes: () => [{ key: 'snowyOwl', x: 316, y: 204, r: 15 }, { key: 'wizardSnowman', x: 162, y: 212, r: 16 }],
     update,
     draw,
   };

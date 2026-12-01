@@ -155,7 +155,7 @@ export function createCh5Dialogues({
       me.eatItem = "mandarin";
       me.animeEyesLevel = nextLv;
     }
-    coop.send({ type: "action", action: "eat_mandarin_anime" });
+    coop.send({ type: "anime_eyes", level: nextLv });
     ch5SpringsScene.spawnBurst(468, 92, "#ffb84d", 14);
     audio.chime(659.25 + nextLv * 45, 0.14);
     setTimeout(() => audio.chime(880 + nextLv * 55, 0.2), 110);

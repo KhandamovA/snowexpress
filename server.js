@@ -361,6 +361,8 @@ server.on('upgrade', (req, socket) => {
           broadcast(room, { type: 'scene_change', scene: sc, entrySide: data.entrySide || null }, playerId);
         } else if (data.type === 'cutscene_start') {
           broadcast(room, { type: 'cutscene_start', id: String(data.id || '').slice(0, 32), controllerSlot: Number(data.controllerSlot) || 0 }, playerId);
+        } else if (data.type === 'snowball_throw') {
+          broadcast(room, { type: 'snowball_throw', slot: p.slot, scene: String(data.scene || p.scene || '').slice(0, 24), x: Number(data.x) || 0, y: Number(data.y) || 0, vx: Number(data.vx) || 0, vy: Number(data.vy) || 0, groundY: Number(data.groundY) || 132 }, playerId);
         } else if (data.type === 'firework_launch') {
           broadcast(room, { type: 'firework_launch', slot: p.slot, tx: Number(data.tx) || 128, ty: Number(data.ty) || 40, shapeIdx: Number(data.shapeIdx) || 0, launched: Number(data.launched) || 0 }, playerId);
         } else if (data.type === 'firework_finish') {
@@ -383,6 +385,8 @@ server.on('upgrade', (req, socket) => {
           broadcast(room, { type: 'dome_charge', charge: Number(data.charge) || 0 }, playerId);
         } else if (data.type === 'mg_score') {
           broadcast(room, { type: 'mg_score', slot: p.slot, score: Number(data.score) || 0, done: Boolean(data.done) }, playerId);
+        } else if (data.type === 'anime_eyes') {
+          broadcast(room, { type: 'anime_eyes', slot: p.slot, level: Math.max(0, Math.min(5, Number(data.level) || 0)) }, playerId);
         } else if (data.type === 'bath_sync') {
           broadcast(room, { type: 'bath_sync', slot: p.slot, inBath: Boolean(data.inBath) }, playerId);
         } else if (data.type === 'sled_sync' && data.sled) {

@@ -82,14 +82,23 @@ export function createLighthouseMinigame({ audio, onProgressSync, onFinish }) {
 
   function setPartnerPos(slot, x, y, dir, moving) {
     if (slot < 0 || slot > 1) return;
-    domePlayers[slot].x = x;
-    domePlayers[slot].y = y;
-    domePlayers[slot].dir = dir;
-    domePlayers[slot].moving = moving;
+    domePlayers[slot].x = Math.max(24, Math.min(VIEW_W - 24, Number(x) || domePlayers[slot].x));
+    domePlayers[slot].y = Math.max(129, Math.min(140, Number(y) || 134));
+    domePlayers[slot].dir = dir === -1 ? -1 : 1;
+    domePlayers[slot].moving = Boolean(moving);
+    if (moving) domePlayers[slot].walkT += 0.55;
   }
 
   function setExternalCharge(val) {
     collected = Math.max(collected, Math.min(TARGET_COUNT, Number(val) || 0));
+    if (active && collected >= TARGET_COUNT && finishWave === 0) {
+      finishWave = 0.01;
+      if (audio) audio.auroraChime();
+      spawnBurst(128, 69, PAL.gold, 36);
+      spawnBurst(128, 69, PAL.auroraGreen, 24);
+      msg = "Снежный маяк зажёгся! Туман внизу рассеивается!";
+      msgT = 3.0;
+    }
   }
 
   function spawnBurst(x, y, col, count = 14) {
@@ -189,7 +198,7 @@ export function createLighthouseMinigame({ audio, onProgressSync, onFinish }) {
     if (dx || dy) {
       const len = Math.hypot(dx, dy);
       me.x = Math.max(24, Math.min(VIEW_W - 24, me.x + (dx / len) * 84 * dt));
-      me.y = Math.max(112, Math.min(126, me.y + (dy / len) * 32 * dt));
+      me.y = Math.max(129, Math.min(140, me.y + (dy / len) * 32 * dt));
       if (dx) me.dir = dx > 0 ? 1 : -1;
       me.moving = true;
       me.walkT += dt * 9.5;
@@ -197,6 +206,11 @@ export function createLighthouseMinigame({ audio, onProgressSync, onFinish }) {
       me.moving = false;
     }
     if (sendPartnerPos) sendPartnerPos(me);
+
+    if (!soloCompanion) {
+      const partner = domePlayers[1 - activeIdx];
+      if (partner && partner.moving) partner.walkT += dt * 9.5;
+    }
 
     // In solo mode, partner mirrors you gently at a helpful distance to stretch the golden thread — NEVER auto-catches!
     if (soloCompanion) {

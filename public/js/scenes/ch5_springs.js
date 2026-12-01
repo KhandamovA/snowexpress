@@ -950,7 +950,7 @@ export function createCh5SpringsScene(getQuest) {
           spaBell: 60,
           bathSpot: 78,
           yuzu: 74,
-          bench: 64,
+          bench: 54,
           snowCapy: 84,
           babyCapy: 78,
         }[near] || 76;

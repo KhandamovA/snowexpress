@@ -353,8 +353,8 @@ export function createCh2FairScene(getQuest) {
       }
       return { riding: false, horse: -1 };
     }
-    // Pick first unoccupied horse (prefer opposite sides 0 and 2 first!)
-    const pref = [0, 2, 1, 3];
+    // Pick first unoccupied horse (P1 prefers 0, P2 prefers opposite side 2 -> prevents simultaneous collision!)
+    const pref = pIdx === 0 ? [0, 2, 1, 3] : [2, 0, 3, 1];
     const freeHorse = pref.find((hi) => !riderHorse.includes(hi));
     if (freeHorse === undefined) return { riding: false, horse: -1 };
     riderHorse[pIdx] = freeHorse;
@@ -368,7 +368,13 @@ export function createCh2FairScene(getQuest) {
 
   function setPlayerHorse(pIdx, horseIdx, players) {
     if (pIdx < 0 || pIdx > 1) return;
-    riderHorse[pIdx] = typeof horseIdx === "number" ? horseIdx : -1;
+    let h = typeof horseIdx === "number" ? horseIdx : -1;
+    // Prevent two players ever occupying the same horse on simultaneous clicks!
+    if (h >= 0 && riderHorse[1 - pIdx] === h) {
+      const alt = [0, 2, 1, 3].find((cand) => cand !== riderHorse[1 - pIdx]);
+      h = alt !== undefined ? alt : -1;
+    }
+    riderHorse[pIdx] = h;
     if (players && players[pIdx]) {
       players[pIdx].hidden = riderHorse[pIdx] >= 0;
       if (riderHorse[pIdx] < 0) {
@@ -1814,7 +1820,7 @@ export function createCh2FairScene(getQuest) {
       if (near && spots[near]) {
         const sp = spots[near];
         const hx = near === "plyukh" ? getPlyukhX(q) : sp.x;
-        const hy = near === "shooting" || near === "sweets" ? 42 : (near === "carousel" ? 50 : (near === "ferrisWheel" ? 68 : 82));
+        const hy = near === "shooting" || near === "sweets" ? 42 : (near === "carousel" ? 50 : (near === "bench" ? 56 : (near === "ferrisWheel" ? 68 : 82)));
         drawInteractHint(R, hx, hy, t);
       }
     }

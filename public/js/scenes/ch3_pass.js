@@ -615,7 +615,7 @@ export function createCh3PassScene(getQuest) {
       const near = getNearestSpot(players[activeIdx]);
       if (near && spots[near]) {
         const sx = spots[near].x;
-        const sy = Math.floor(getGroundY(sx)) - 36;
+        const sy = Math.floor(getGroundY(sx)) - (near === "bench" ? 54 : 38);
         drawInteractHint(R, sx, sy, t);
       }
     }

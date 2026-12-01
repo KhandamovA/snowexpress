@@ -78,6 +78,8 @@ export function createCoopClient(callbacks) {
         if (callbacks.onSceneChange) callbacks.onSceneChange(msg.scene, msg.entrySide || null);
       } else if (msg.type === "cutscene_start") {
         if (callbacks.onCutsceneStart) callbacks.onCutsceneStart(msg);
+      } else if (msg.type === "snowball_throw") {
+        if (callbacks.onSnowballThrow) callbacks.onSnowballThrow(msg);
       } else if (msg.type === "firework_launch") {
         if (callbacks.onFireworkLaunch) callbacks.onFireworkLaunch(msg);
       } else if (msg.type === "firework_finish") {
@@ -100,6 +102,8 @@ export function createCoopClient(callbacks) {
         if (callbacks.onDomeCharge) callbacks.onDomeCharge(msg);
       } else if (msg.type === "mg_score") {
         if (callbacks.onMgScore) callbacks.onMgScore(msg);
+      } else if (msg.type === "anime_eyes") {
+        if (callbacks.onAnimeEyes) callbacks.onAnimeEyes(msg);
       } else if (msg.type === "bath_sync") {
         if (callbacks.onBathSync) callbacks.onBathSync(msg);
       } else if (msg.type === "sled_sync" && msg.sled) {

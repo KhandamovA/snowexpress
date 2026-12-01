@@ -98,8 +98,8 @@ export function createCh8SquareScene(getQuest) {
     waltzActive = !waltzActive;
     waltzT = 0;
     if (waltzActive && players) {
-      if (players[0]) { players[0].x = 682; players[0].y = 222; }
-      if (players[1]) { players[1].x = 710; players[1].y = 222; }
+      if (players[0] && !players[0].hidden) { players[0].x = 682; players[0].y = 222; }
+      if (players[1] && !players[1].hidden) { players[1].x = 710; players[1].y = 222; }
     }
     return waltzActive;
   }
@@ -152,14 +152,18 @@ export function createCh8SquareScene(getQuest) {
       fx.push({ x: br[0] + (Math.random() - 0.5) * 6, y: br[1] - 10, vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 10, col: Math.random() > 0.4 ? PAL.gold : "#ff7b36", life: 0.7 });
     }
 
-    if (waltzActive && players && players[0] && players[1]) {
+    if (waltzActive && players) {
       waltzT += dt;
       const cx = 696, cy = 222;
       const ang = waltzT * 1.7;
-      players[0].x = cx + Math.cos(ang) * 14; players[0].y = cy + Math.sin(ang) * 7;
-      players[0].dir = Math.cos(ang) >= 0 ? -1 : 1;
-      players[1].x = cx - Math.cos(ang) * 14; players[1].y = cy - Math.sin(ang) * 7;
-      players[1].dir = -players[0].dir;
+      if (players[0] && !players[0].hidden) {
+        players[0].x = cx + Math.cos(ang) * 14; players[0].y = cy + Math.sin(ang) * 7;
+        players[0].dir = Math.cos(ang) >= 0 ? -1 : 1;
+      }
+      if (players[1] && !players[1].hidden) {
+        players[1].x = cx - Math.cos(ang) * 14; players[1].y = cy - Math.sin(ang) * 7;
+        players[1].dir = Math.cos(ang) >= 0 ? 1 : -1;
+      }
       if (Math.random() < dt * 8) fx.push({ x: cx + (Math.random() - 0.5) * 26, y: cy - 16, vx: (Math.random() - 0.5) * 8, vy: -14, col: PAL.gold, life: 0.9 });
       if (waltzT > 9.5) waltzActive = false;
     }

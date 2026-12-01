@@ -201,13 +201,53 @@ const fireworksGame = createFireworksMinigame({
     ch8Dlg.onFireworksComplete();
   },
 });
+
+const mgSyncState = {
+  partnerDone: false,
+  partnerFinalScore: 0,
+  localFinished: false,
+  pendingComplete: null,
+};
+function resetMgSyncState() {
+  mgSyncState.partnerDone = false;
+  mgSyncState.partnerFinalScore = 0;
+  mgSyncState.localFinished = false;
+  mgSyncState.pendingComplete = null;
+}
+function completeCoopMinigame(myScore, fallbackPartnerScore, onBothDone) {
+  if (!soloMode && coop.hasPartner()) {
+    coop.send({ type: "mg_score", score: myScore, done: true });
+    if (!mgSyncState.partnerDone) {
+      mgSyncState.localFinished = true;
+      mgSyncState.pendingComplete = (finalPScore) => {
+        hud.closeDialogue();
+        onBothDone(finalPScore, true);
+      };
+      hud.openObserverDialogue(
+        "Мини-игра завершена!",
+        `Твой счёт: ${myScore}. Ждём, пока второй пассажир закончит игру, чтобы подвести точные итоги...`,
+        ["Ожидаем второго пассажира..."],
+        "top"
+      );
+      return;
+    }
+    const pSc = Math.max(Number(fallbackPartnerScore) || 0, mgSyncState.partnerFinalScore || 0);
+    resetMgSyncState();
+    onBothDone(pSc, true);
+    return;
+  }
+  resetMgSyncState();
+  onBothDone(Number(fallbackPartnerScore) || 0, false);
+}
+
 const orchestraGame = createOrchestraMinigame({
   audio,
   onScoreChange: (score, done) => { coop.send({ type: "mg_score", score, done: Boolean(done) }); },
-  onFinish: (myScore, partnerScore, totalScore) => {
-    coop.send({ type: "mg_score", score: myScore, done: true });
-    ensureCh7Modules();
-    ch7Dlg.onOrchestraFinish(myScore, partnerScore, totalScore);
+  onFinish: (myScore, partnerScore) => {
+    completeCoopMinigame(myScore, partnerScore, (pSc, hasP) => {
+      ensureCh7Modules();
+      ch7Dlg.onOrchestraFinish(myScore, hasP ? pSc : 0, myScore + (hasP ? pSc : 0));
+    });
   },
 });
 const ch6Snowballs = [];
@@ -224,10 +264,11 @@ const fishingGame = createFishingMinigame({
     quest.ch6LogbookFound = true;
     syncQuest();
   },
-  onFinish: (myScore, partnerScore, totalScore, caughtCount) => {
-    coop.send({ type: "mg_score", score: myScore, done: true });
-    ensureCh6Modules();
-    ch6Dlg.onFishingFinish(myScore, partnerScore, totalScore, caughtCount);
+  onFinish: (myScore, partnerScore, _tot, caughtCount) => {
+    completeCoopMinigame(myScore, partnerScore, (pSc, hasP) => {
+      ensureCh6Modules();
+      ch6Dlg.onFishingFinish(myScore, hasP ? pSc : 0, myScore + (hasP ? pSc : 0), caughtCount);
+    });
   },
 });
 const bubblesGame = createBubblesMinigame({
@@ -235,10 +276,11 @@ const bubblesGame = createBubblesMinigame({
   onScoreChange: (score, done) => {
     coop.send({ type: "mg_score", score, done: Boolean(done) });
   },
-  onFinish: (myScore, partnerScore, totalScore, poppedCount) => {
-    coop.send({ type: "mg_score", score: myScore, done: true });
-    ensureCh6Modules();
-    ch6Dlg.onBubblesFinish(myScore, partnerScore, totalScore, poppedCount);
+  onFinish: (myScore, partnerScore, _tot, poppedCount) => {
+    completeCoopMinigame(myScore, partnerScore, (pSc, hasP) => {
+      ensureCh6Modules();
+      ch6Dlg.onBubblesFinish(myScore, hasP ? pSc : 0, myScore + (hasP ? pSc : 0), poppedCount);
+    });
   },
 });
 const curlingGame = createCurlingMinigame({
@@ -246,11 +288,12 @@ const curlingGame = createCurlingMinigame({
   onScoreChange: (score, done) => {
     coop.send({ type: "mg_score", score, done: Boolean(done) });
   },
-  onFinish: (myScore, partnerScore, totalScore) => {
-    coop.send({ type: "mg_score", score: myScore, done: true });
-    ensureCh5Modules();
-  ensureCh6Modules();
-    ch5Dlg.onCurlingFinish(myScore, partnerScore, totalScore);
+  onFinish: (myScore, partnerScore) => {
+    completeCoopMinigame(myScore, partnerScore, (pSc, hasP) => {
+      ensureCh5Modules();
+      ensureCh6Modules();
+      ch5Dlg.onCurlingFinish(myScore, hasP ? pSc : 0, myScore + (hasP ? pSc : 0));
+    });
   },
 });
 const postGame = createPostMinigame({
@@ -258,11 +301,12 @@ const postGame = createPostMinigame({
   onScoreChange: (score) => {
     coop.send({ type: "mg_score", score, done: false });
   },
-  onFinish: (myScore, partnerScore, totalScore) => {
-    coop.send({ type: "mg_score", score: myScore, done: true });
-    ensureCh4Modules();
-  ensureCh5Modules();
-    ch4Dlg.onPostMinigameFinish(myScore, partnerScore, totalScore);
+  onFinish: (myScore, partnerScore) => {
+    completeCoopMinigame(myScore, partnerScore, (pSc, hasP) => {
+      ensureCh4Modules();
+      ensureCh5Modules();
+      ch4Dlg.onPostMinigameFinish(myScore, hasP ? pSc : 0, myScore + (hasP ? pSc : 0));
+    });
   },
 });
 const lighthouseGame = createLighthouseMinigame({
@@ -288,7 +332,9 @@ const shootingGame = createShootingMinigame({
   onScoreChange(sc, done) {
     coop.send({ type: "mg_score", score: sc, done });
   },
-  onFinish(mySc, partnerSc, hasPartner) {
+  onFinish(mySc, partnerSc) {
+    completeCoopMinigame(mySc, partnerSc, (finalPartnerSc, hasPartner) => {
+    const partnerSc = finalPartnerSc;
     const total = hasPartner ? (mySc + partnerSc) : mySc;
     const rank = total >= 28
       ? "Легендарные снайперы Ночной ярмарки!"
@@ -316,6 +362,7 @@ const shootingGame = createShootingMinigame({
         { label: "Ура, спасибо!", onPick: () => hud.closeDialogue() }
       ]
     );
+    });
   }
 });
 const marshmallowGame = createMarshmallowMinigame({
@@ -323,7 +370,10 @@ const marshmallowGame = createMarshmallowMinigame({
   onScoreChange(sc, done) {
     coop.send({ type: "mg_score", score: sc, done });
   },
-  onFinish(mySc, partnerSc, hasPartner) {
+  onFinish(mySc, partnerSc) {
+    completeCoopMinigame(mySc, partnerSc, (finalPartnerSc, hasPartner) => {
+    const partnerSc = finalPartnerSc;
+    quest.ch1MarshmallowDone = true;
     const total = hasPartner ? (mySc + partnerSc) : mySc;
     const rank = total >= 28
       ? "Легендарное Королевское какао с горой зефира!"
@@ -340,6 +390,7 @@ const marshmallowGame = createMarshmallowMinigame({
       `Ой, спасибо огромное! ${scoreLine} — получилось «${rank}»! Налил вам по кружке, и захватите заодно тёплую булочку с корицей!`,
       [{ label: "Ура, спасибо, Имбирь!", onPick: () => hud.closeDialogue() }]
     );
+    });
   }
 });
 
@@ -441,6 +492,12 @@ const coop = createCoopClient({
     if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
   },
   onPartnerLeave() {
+    if (mgSyncState.localFinished && typeof mgSyncState.pendingComplete === "function") {
+      const cb = mgSyncState.pendingComplete;
+      const pSc = mgSyncState.partnerFinalScore;
+      resetMgSyncState();
+      cb(pSc);
+    }
     const st = document.getElementById("coopWaitStatus");
     if (st && screenState === "menu") st.textContent = "Второй пассажир отключился. Ожидание...";
     if (typeof syncPartnerVisibility === "function") syncPartnerVisibility();
@@ -500,6 +557,49 @@ const coop = createCoopClient({
     hud.closeDialogue();
     cutscene.advanceFromRemote();
   },
+  onAnimeEyes(msg) {
+    const tPl = players[msg.slot];
+    if (tPl) {
+      tPl.animeEyesLevel = msg.level || 0;
+      tPl.eatT = 1.4;
+      tPl.eatItem = "mandarin";
+    }
+  },
+  onBathSync(msg) {
+    if (ch5SpringsScene && ch5SpringsScene.setBathState) {
+      ch5SpringsScene.setBathState(msg.slot, Boolean(msg.inBath), players);
+    }
+  },
+  onSledSync(sledState) {
+    if (ch4PostYardScene && ch4PostYardScene.setSledState) {
+      ch4PostYardScene.setSledState(sledState);
+    }
+  },
+  onSnowballThrow(msg) {
+    if (!msg || msg.scene !== currentSceneName) return;
+    const ownerIdx = typeof msg.slot === "number" ? msg.slot : (1 - activeIdx);
+    const pl = players[ownerIdx];
+    if (pl) pl.dir = msg.vx >= 0 ? 1 : -1;
+    const sbObj = { x: msg.x, y: msg.y, vx: msg.vx, vy: msg.vy, ownerIdx, life: 1.5, groundY: msg.groundY || 132 };
+    if (currentSceneName === "ch1_lane" && pl) {
+      sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, 128);
+  ch1LaneScene.spawnSnowball(
+        pl,
+        () => audio.chime(660, 0.08),
+        (bx, atShore) => { audio.chime(atShore ? 783.99 : 587.33, 0.16); if (atShore) hud.showToast("Кораблик прибило к берегу! ⛵"); },
+        { vx: msg.vx, vy: msg.vy },
+        (hitPl) => { audio.chime(440, 0.12); hud.showToast(`Прямое попадание снежком в ${hitPl.name}! ❄️`); }
+      );
+    } else if (currentSceneName === "ch2_fair") { ch2Snowballs.push(sbObj); audio.chime(660, 0.08); }
+    else if (currentSceneName === "ch3_pass") { ch3Snowballs.push(sbObj); audio.chime(660, 0.08); }
+    else if (currentSceneName === "ch4_post_yard") { ch4Snowballs.push(sbObj); audio.chime(660, 0.08); }
+    else if (currentSceneName === "ch5_springs") { ch5Snowballs.push(sbObj); audio.chime(660, 0.08); }
+    else if (currentSceneName === "ch6_port") { ch6Snowballs.push(sbObj); audio.chime(620, 0.08); }
+    else if (currentSceneName === "ch7_theater") { ch7Snowballs.push(sbObj); audio.chime(620, 0.08); }
+    else if (currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") {
+      ch8Snowballs.push(sbObj); audio.chime(660, 0.08);
+    }
+  },
   onFireworkLaunch(msg) {
     if (fireworksGame && fireworksGame.launchRemoteRocket) {
       fireworksGame.launchRemoteRocket(msg.tx, msg.ty, msg.shapeIdx, msg.launched);
@@ -525,6 +625,15 @@ const coop = createCoopClient({
     } else if (msg.kind === "ch7_burner") {
       ch7BalloonScene.triggerBurner();
       audio.chime(392, 0.2);
+    } else if (msg.kind === "ch7_descent") {
+      hud.closeDialogue();
+      audio.chime(523.25, 0.2);
+      hud.showToast("Плавно снижаемся обратно к лесу... 🎈");
+      ch7BalloonScene.startDescent();
+    } else if (msg.kind === "ch8_arrival") {
+      hud.closeDialogue();
+      audio.setBgmTrack("ch8_arrival");
+      ch8ArrivalScene.start();
     } else if (msg.kind === "ch8_lantern") {
       if (ch8OverlookScene && ch8OverlookScene.launchSkyLantern) ch8OverlookScene.launchSkyLantern();
       audio.chime(783.99, 0.16);
@@ -568,6 +677,16 @@ const coop = createCoopClient({
     }
   },
   onMgScore(msg) {
+    mgSyncState.partnerFinalScore = Math.max(mgSyncState.partnerFinalScore || 0, Number(msg.score) || 0);
+    if (msg.done) {
+      mgSyncState.partnerDone = true;
+      if (mgSyncState.localFinished && typeof mgSyncState.pendingComplete === "function") {
+        const cb = mgSyncState.pendingComplete;
+        const pSc = mgSyncState.partnerFinalScore;
+        resetMgSyncState();
+        cb(pSc);
+      }
+    }
     if (marshmallowGame.setPartnerScore) marshmallowGame.setPartnerScore(msg.score);
     if (shootingGame.setPartnerScore) shootingGame.setPartnerScore(msg.score);
     if (postGame && postGame.setPartnerScore) postGame.setPartnerScore(msg.score);
@@ -1489,6 +1608,7 @@ function switchScene(sceneName, runPrologueCutscene = false, entrySide = null) {
     cam.x = 0;
     document.getElementById("pauseSubtitle").textContent = "Внутри Снежного маяка";
   } else if (sceneName === "ch8_platform934") {
+    ch8Snowballs.length = 0;
     closePhotobooth(); closeWishModal();
     players[0].x = 116; players[0].y = 226; players[0].dir = 1;
     players[1].x = 96;  players[1].y = 226; players[1].dir = 1;
@@ -2241,6 +2361,7 @@ function registerCoopMinigame(id, gameObj, remoteLauncher) {
   COOP_MINIGAMES[id] = { gameObj, rawStart, remoteLauncher };
   gameObj.start = (...args) => {
     if (!requirePartnerNearbyForMinigame()) return false;
+    resetMgSyncState();
     if (!soloMode && coop.hasPartner()) {
       coop.send({ type: "mg_start", game: id });
     }
@@ -2252,6 +2373,7 @@ function launchCoopMinigame(id, fromRemote = false) {
   const entry = COOP_MINIGAMES[id];
   if (!entry) return false;
   if (!fromRemote && !requirePartnerNearbyForMinigame()) return false;
+  resetMgSyncState();
   return entry.remoteLauncher(entry.rawStart);
 }
 
@@ -2986,6 +3108,7 @@ function openShurikDialogue() {
 }
 
 function triggerInteract() {
+  if (lighthouseGame.isActive() || marshmallowGame.isActive() || shootingGame.isActive() || postGame.isActive() || curlingGame.isActive() || fishingGame.isActive() || bubblesGame.isActive() || orchestraGame.isActive() || fireworksGame.isActive()) return;
   if (screenState !== "game" || paused || cutscene.isActive()) return;
   ensureCh3Modules();
   ensureCh4Modules();
@@ -3380,9 +3503,9 @@ function triggerInteract() {
           label: "Едем на конечную «Станцию 00:00»! ⭐",
           onPick: () => {
             closeImportantDialogue();
-            coop.send({ type: "scene_force", scene: "ch8_station", entrySide: "train" });
+            coop.send({ type: "world_fx", kind: "ch8_arrival" });
             audio.setBgmTrack("ch8_arrival");
-  ch8ArrivalScene.start();
+            ch8ArrivalScene.start();
           }
         });
       }
@@ -3779,18 +3902,26 @@ function computeSnowballAim(pl) {
   return { vx, vy, targetX, targetY };
 }
 
+function sendSnowballNet(sx, sy, aim, groundY = 132) {
+  if (!soloMode && coop.hasPartner()) {
+    coop.send({
+      type: "snowball_throw",
+      scene: currentSceneName,
+      x: Math.round(sx), y: Math.round(sy),
+      vx: Math.round(aim.vx), vy: Math.round(aim.vy),
+      groundY: Math.round(groundY),
+    });
+  }
+}
+
 function throwAimedSnowball() {
-  if (currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook") {
+  if (currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") {
     const me = players[activeIdx];
     const aim = computeSnowballAim(me);
     me.dir = aim.vx >= 0 ? 1 : -1;
-    ch8Snowballs.push({
-      x: me.x + (aim.vx >= 0 ? 7 : -7),
-      y: me.y - 17,
-      vx: aim.vx, vy: aim.vy,
-      groundY: me.y + 4,
-      ownerIdx: activeIdx, life: 1.5,
-    });
+    const sx = me.x + (aim.vx >= 0 ? 7 : -7), sy = me.y - 17, gy = me.y + 4;
+    ch8Snowballs.push({ x: sx, y: sy, vx: aim.vx, vy: aim.vy, groundY: gy, ownerIdx: activeIdx, life: 1.5 });
+    sendSnowballNet(sx, sy, aim, gy);
     audio.chime(660, 0.09);
     return;
   }
@@ -3799,6 +3930,7 @@ function throwAimedSnowball() {
     const aim = computeSnowballAim(me);
     me.dir = aim.vx >= 0 ? 1 : -1;
     ch7Snowballs.push({ x: me.x + (aim.vx >= 0 ? 7 : -7), y: me.y - 17, vx: aim.vx, vy: aim.vy, ownerIdx: activeIdx, life: 1.4 });
+    sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, me.y + 4);
     audio.chime(620, 0.09);
     return;
   }
@@ -3807,6 +3939,7 @@ function throwAimedSnowball() {
     const aim = computeSnowballAim(me);
     me.dir = aim.vx >= 0 ? 1 : -1;
     ch6Snowballs.push({ x: me.x + (aim.vx >= 0 ? 7 : -7), y: me.y - 17, vx: aim.vx, vy: aim.vy, ownerIdx: activeIdx, life: 1.4 });
+    sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, me.y + 4);
     audio.chime(620, 0.09);
     return;
   }
@@ -3815,6 +3948,7 @@ function throwAimedSnowball() {
     const aim = computeSnowballAim(me);
     me.dir = aim.vx >= 0 ? 1 : -1;
     ch5Snowballs.push({ x: me.x + (aim.vx >= 0 ? 7 : -7), y: me.y - 17, vx: aim.vx, vy: aim.vy, ownerIdx: activeIdx, life: 1.4 });
+    sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, me.y + 4);
     audio.chime(660, 0.09);
     return;
   }
@@ -3828,6 +3962,7 @@ function throwAimedSnowball() {
       vx: aim.vx, vy: aim.vy,
       ownerIdx: activeIdx, life: 1.4,
     });
+    sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, me.y + 4);
     audio.chime(660, 0.09);
     return;
   }
@@ -3841,6 +3976,7 @@ function throwAimedSnowball() {
       vx: aim.vx, vy: aim.vy,
       ownerIdx: activeIdx, life: 1.4,
     });
+    sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, me.y + 4);
     audio.chime(660, 0.09);
     return;
   }
@@ -3854,6 +3990,7 @@ function throwAimedSnowball() {
       vx: aim.vx, vy: aim.vy,
       ownerIdx: activeIdx, life: 1.4,
     });
+    sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, me.y + 4);
     audio.chime(660, 0.09);
     return;
   }
@@ -3951,6 +4088,13 @@ window.addEventListener("keydown", (e) => {
   if (cutscene.isActive()) return;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
   keys[k] = true;
+  if (lighthouseGame.isActive()) {
+    if ((k === " " || k === "e" || k === "у") && !e.repeat) {
+      e.preventDefault();
+      lighthouseGame.triggerPulse(activeIdx);
+    }
+    return;
+  }
   if (shootingGame.isActive()) {
     if (k === " " || k === "q" || k === "й" || k === "enter") { e.preventDefault(); shootingGame.fire(); }
     return;
@@ -3994,7 +4138,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "c" || k === "с") triggerSip();
   if (k === "f" || k === "а") triggerSparkle();
   if (k === "q" || k === "й") {
-    if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook") {
+    if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") {
       aimingSnowball = true;
       const aim = computeSnowballAim(players[activeIdx]);
       players[activeIdx].dir = aim.vx >= 0 ? 1 : -1;
@@ -4111,7 +4255,7 @@ document.getElementById("padTalk").addEventListener("click", triggerInteract);
 document.getElementById("padSip").addEventListener("click", triggerSip);
 document.getElementById("padSpark").addEventListener("click", triggerSparkle);
 document.getElementById("padSnow").addEventListener("click", () => {
-  if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook") throwAimedSnowball();
+  if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") throwAimedSnowball();
   else hud.showToast("Снежки можно лепить только на улице!");
 });
 
@@ -4135,7 +4279,9 @@ const NPC_SNOWBALL_REACTIONS = {
   shkiper:     "Чайка Шкипер взмахнула крыльями: «Кр-ря! Мимо не пролетишь!» 🐦❄️",
   arkady:      "Аркадий щёлкнул затвором: «Отличный кадр в полёте!» 📸❄️",
   lumen:       "Люмен поймал снежок в луч фонарика — он засверкал! 🔦❄️",
-  matilda:     "Матильда улыбнулась: «Вот это зимнее настроение!» ❄️",
+  matilda:       "Матильда улыбнулась: «Вот это зимнее настроение!» ❄️",
+  snowyOwl:      "Полярная сова ухнула и стряхнула снежинки с крыльев! 🦉❄️",
+  wizardSnowman: "Снеговик-волшебник поправил шляпу и рассыпал золотые искры! ⛄✨",
 };
 
 function checkSnowballCharacterHit(sb, sceneObj) {
@@ -4347,10 +4493,8 @@ function update(dt, t) {
     }
   } else if (currentSceneName === "ch7_balloon") {
     ch7BalloonScene.update(dt);
-  } else if (currentSceneName === "ch8_platform934") {
-    ch8Platform934Scene.update(dt, t, players);
-  } else if (currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook") {
-    const ch8Sc = currentSceneName === "ch8_station" ? ch8StationScene : (currentSceneName === "ch8_square" ? ch8SquareScene : ch8OverlookScene);
+  } else if (currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") {
+    const ch8Sc = currentSceneName === "ch8_station" ? ch8StationScene : (currentSceneName === "ch8_square" ? ch8SquareScene : (currentSceneName === "ch8_platform934" ? ch8Platform934Scene : ch8OverlookScene));
     ch8Sc.update(dt, t, players);
     for (let i = ch8Snowballs.length - 1; i >= 0; i--) {
       const sb = ch8Snowballs[i];
@@ -4618,7 +4762,7 @@ function render(t) {
   const _actSc = getActiveScene();
   drawAtmosphericSnowSparkles(R, t, currentSceneName, _actSc ? _actSc.worldWidth : VIEW_W);
   // Render flying snowballs on all Chapter 8 outdoor locations (Station, Festive Square, Overlook)!
-  if ((currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook") && ch8Snowballs.length) {
+  if ((currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") && ch8Snowballs.length) {
     for (const sb of ch8Snowballs) {
       R.px(sb.x - 2, sb.y - 2, 4, 4, PAL.ink);
       R.px(sb.x - 1, sb.y - 1, 2, 2, "#ffffff");

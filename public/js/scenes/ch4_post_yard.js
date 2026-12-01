@@ -802,11 +802,11 @@ export function createCh4PostYardScene(getQuest) {
     if (showHints && players[activeIdx] && !players[activeIdx].hidden) {
       const near = getNearestSpot(players[activeIdx]);
       if (near === "sled") {
-        drawInteractHint(R, sled.x, 96, t);
+        drawInteractHint(R, sled.x, 66, t);
       } else if (near && spots[near]) {
         const hy = {
           timofey: 82,
-          bench: 64,
+          bench: 54,
           mailboxes: 80,
           doorPost: 66,
           friendBox: 72,

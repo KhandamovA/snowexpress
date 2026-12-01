@@ -528,7 +528,7 @@ export function createCh8OverlookScene(getQuest) {
     const near = showHint && !scopeOpen ? getNearestSpot(players[activeIdx]) : null;
     if (near && spots[near]) {
       const sp = spots[near];
-      const hy = 66 + Math.floor(Math.sin(t * 5) * 2);
+      const hy = (near === "overlookBench" ? 52 : 66) + Math.floor(Math.sin(t * 5) * 2);
       px(sp.x - 6, hy, 12, 10, PAL.ink); px(sp.x - 5, hy + 1, 10, 8, PAL.gold);
       px(sp.x - 2, hy + 3, 4, 1, PAL.ink); px(sp.x - 2, hy + 5, 3, 1, PAL.ink);
       px(sp.x - 2, hy + 7, 4, 1, PAL.ink); px(sp.x - 2, hy + 3, 1, 5, PAL.ink);
