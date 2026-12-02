@@ -14,18 +14,34 @@ export function createCh8HallScene(getQuest) {
   let cinemaVideoBroken = false;
   let cinemaVideoSrc = null;
 
+  let cinemaTriedLocal = false;
+  function tryPlayVideo(v, desiredVol) {
+    if (!v || cinemaVideoBroken) return;
+    v.volume = desiredVol;
+    v.muted = desiredVol <= 0;
+    const p = v.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        // Browser autoplay policy blocked unmuted play: start muted so the picture ALWAYS plays!
+        v.muted = true;
+        const p2 = v.play();
+        if (p2 && typeof p2.catch === "function") p2.catch(() => {});
+      });
+    }
+  }
+
   function ensureCinemaVideo() {
     const cfg = MEDIA_MANIFEST.video && MEDIA_MANIFEST.video.ch8_hall_cinema;
-    const resolvedSrc = cfg ? resolveMediaUrl(cfg.file) : null;
+    const resolvedSrc = cfg && cfg.file ? encodeURI(resolveMediaUrl(cfg.file)) : null;
+    const rawSrc = cfg && cfg.file ? encodeURI(cfg.file.trim()) : null;
     if (!cfg || !resolvedSrc || typeof document === "undefined") return null;
-    if (cinemaVideo && cinemaVideoSrc === resolvedSrc) {
-      const vol = typeof cfg.volume === "number" ? Math.max(0, Math.min(1, cfg.volume)) : 0.5;
-      cinemaVideo.volume = vol;
-      cinemaVideo.muted = vol <= 0;
+    const vol = typeof cfg.volume === "number" ? Math.max(0, Math.min(1, cfg.volume)) : 0.5;
+    if (cinemaVideo && (cinemaVideoSrc === resolvedSrc || cinemaVideoSrc === rawSrc)) {
       cinemaVideo.loop = cfg.loop !== false;
       return cinemaVideo;
     }
     cinemaVideoBroken = false;
+    cinemaTriedLocal = false;
     cinemaVideoSrc = resolvedSrc;
     const v = document.createElement("video");
     if (/^https?:\/\//i.test(resolvedSrc)) v.crossOrigin = "anonymous";
@@ -33,20 +49,31 @@ export function createCh8HallScene(getQuest) {
     v.loop = cfg.loop !== false;
     v.playsInline = true;
     v.preload = "auto";
-    const vol = typeof cfg.volume === "number" ? Math.max(0, Math.min(1, cfg.volume)) : 0.5;
     v.volume = vol;
     v.muted = vol <= 0;
-    v.addEventListener("error", () => { cinemaVideoBroken = true; });
+    v.addEventListener("error", () => {
+      if (!cinemaTriedLocal && rawSrc && rawSrc !== v.getAttribute("src")) {
+        cinemaTriedLocal = true;
+        cinemaVideoSrc = rawSrc;
+        console.warn("[SnowExpress Video] CDN недоступен, пробую локальный файл:", rawSrc);
+        v.removeAttribute("crossorigin");
+        v.src = rawSrc;
+        v.load();
+        tryPlayVideo(v, vol);
+        return;
+      }
+      cinemaVideoBroken = true;
+      console.warn("[SnowExpress Video] Не удалось загрузить видео:", v.src);
+    });
     cinemaVideo = v;
     return cinemaVideo;
   }
 
   function onEnter() {
+    const cfg = MEDIA_MANIFEST.video && MEDIA_MANIFEST.video.ch8_hall_cinema;
+    const vol = cfg && typeof cfg.volume === "number" ? Math.max(0, Math.min(1, cfg.volume)) : 0.5;
     const v = ensureCinemaVideo();
-    if (v && !cinemaVideoBroken) {
-      const p = v.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    }
+    tryPlayVideo(v, vol);
   }
 
   function onLeave() {
@@ -400,9 +427,10 @@ export function createCh8HallScene(getQuest) {
     px(370, 30, 126, 68, "#10182b");
     const v = ensureCinemaVideo();
     const camX = cam ? Math.floor(cam.x || 0) : 0;
-    if (v && !cinemaVideoBroken && v.readyState >= 2 && R.ctx) {
+    const camY = cam ? Math.floor(cam.y || 0) : 0;
+    if (v && !cinemaVideoBroken && v.readyState >= 2 && v.videoWidth > 0 && R.ctx) {
       px(382, 36, 102, 54, "#0a0e1a");
-      try { R.ctx.drawImage(v, 382 - camX, 36, 102, 54); } catch (_) {}
+      try { R.ctx.drawImage(v, 382 - camX, 36 - camY, 102, 54); } catch (_) {}
     } else {
       const reel = Math.floor(t * 0.4) % 4;
       const filmBgs = ["#1c325e", "#224a42", "#3e224d", "#1b2e4d"];

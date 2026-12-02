@@ -521,6 +521,7 @@ const coop = createCoopClient({
     soloMode = false;
     if (code && typeof applyChapterCode === "function") {
       applyChapterCode(code, true);
+      coop.send({ type: "scene_change", scene: currentSceneName, x: Math.round(players[activeIdx].x), y: Math.round(players[activeIdx].y) });
     } else {
       startNewJourney(false);
     }
@@ -585,8 +586,7 @@ const coop = createCoopClient({
     if (pl) pl.dir = msg.vx >= 0 ? 1 : -1;
     const sbObj = { x: msg.x, y: msg.y, vx: msg.vx, vy: msg.vy, ownerIdx, life: 1.5, groundY: msg.groundY || 132 };
     if (currentSceneName === "ch1_lane" && pl) {
-      sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, 128);
-  ch1LaneScene.spawnSnowball(
+      ch1LaneScene.spawnSnowball(
         pl,
         () => audio.chime(660, 0.08),
         (bx, atShore) => { audio.chime(atShore ? 783.99 : 587.33, 0.16); if (atShore) hud.showToast("Кораблик прибило к берегу! ⛵"); },
@@ -1722,6 +1722,7 @@ function returnToMenu() {
   cutscene.stop();
   paused = false;
   screenState = "menu";
+  audio.setBgmTrack("menu");
   hud.closeDialogue();
   hud.toggleHelp(false);
   hud.toggleWardrobe(false);
@@ -1776,9 +1777,11 @@ function getCurrentChapterCode() {
 }
 
 function findChapterEntry(raw) {
-  const norm = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
-  if (!norm) return null;
-  return CHAPTER_CODES.find((c) => c.code === norm || c.aliases.includes(norm)) || null;
+  const cyrMap = { "А":"A","В":"B","С":"C","Е":"E","Н":"H","К":"K","М":"M","О":"O","Р":"P","Т":"T","Х":"X" };
+  const cleaned = String(raw || "").trim().toUpperCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, "");
+  if (!cleaned) return null;
+  const latinized = cleaned.replace(/[АВСЕНКМОРТХ]/g, (ch) => cyrMap[ch] || ch);
+  return CHAPTER_CODES.find((c) => c.code === cleaned || c.code === latinized || c.aliases.includes(cleaned) || c.aliases.includes(latinized)) || null;
 }
 
 function copyTextToClipboard(text) {
@@ -1940,8 +1943,10 @@ document.getElementById("btnCoopStartNow").addEventListener("click", () => {
       hud.showToast("Неизвестный код главы! Пример: CH1-BAKERY, CH3-LIGHT, CH8-0000");
       return;
     }
-    coop.send({ type: "coop_start", code: entry.code });
+    coop.send({ type: "coop_start", code: entry.code, scene: entry.scene });
     applyChapterCode(entry.code, true);
+    syncQuest();
+    coop.send({ type: "scene_change", scene: entry.scene, x: Math.round(players[activeIdx].x), y: Math.round(players[activeIdx].y) });
     return;
   }
   coop.send({ type: "coop_start", code: "" });
@@ -4086,6 +4091,7 @@ function throwAimedSnowball() {
   const me = players[activeIdx];
   const aim = computeSnowballAim(me);
   me.dir = aim.vx >= 0 ? 1 : -1;
+  sendSnowballNet(me.x + (aim.vx >= 0 ? 7 : -7), me.y - 17, aim, 128);
   ch1LaneScene.spawnSnowball(
     me,
     () => audio.chime(660, 0.09),

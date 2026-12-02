@@ -224,12 +224,38 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  const filePath = path.join(PUBLIC_DIR, urlPath === '/' ? 'index.html' : urlPath);
+  let decodedPath = urlPath === '/' ? '/index.html' : urlPath;
+  try { decodedPath = decodeURIComponent(decodedPath); } catch (_) {}
+  const filePath = path.join(PUBLIC_DIR, decodedPath);
   if (!filePath.startsWith(PUBLIC_DIR)) { res.writeHead(403); res.end('Forbidden'); return; }
-  fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(404); res.end('Not found'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream' });
-    res.end(data);
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) { res.writeHead(404); res.end('Not found'); return; }
+    const contentType = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+    const range = req.headers.range;
+    if (range) {
+      const parts = range.replace(/bytes=/, '').split('-');
+      const start = parseInt(parts[0], 10);
+      const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+      if (isNaN(start) || isNaN(end) || start > end || end >= stat.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': (end - start) + 1,
+        'Content-Type': contentType,
+      });
+      fs.createReadStream(filePath, { start, end }).pipe(res);
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': stat.size,
+      'Accept-Ranges': 'bytes',
+    });
+    fs.createReadStream(filePath).pipe(res);
   });
 });
 
@@ -394,8 +420,10 @@ server.on('upgrade', (req, socket) => {
         } else if (data.type === 'letter_sync') {
           broadcast(room, { type: 'letter_sync', slot: p.slot, text: String(data.text || '').slice(0, 360) }, playerId);
         } else if (data.type === 'coop_start') {
-          if (meta) meta.started = true;
-          broadcast(room, { type: 'coop_start', code: String(data.code || '').slice(0, 24) }, playerId);
+          const targetSc = (typeof data.scene === 'string' && /^[a-z0-9_]{2,32}$/.test(data.scene)) ? data.scene : 'prologue';
+          if (meta) { meta.started = true; meta.scene = targetSc; }
+          for (const pl of room.values()) pl.scene = targetSc;
+          broadcast(room, { type: 'coop_start', code: String(data.code || '').slice(0, 24), scene: targetSc }, playerId);
         } else if (data.type === 'mg_start' && data.game) {
           broadcast(room, { type: 'mg_start', game: String(data.game).slice(0, 32) }, playerId);
         } else if (data.type === 'chapter_code' && data.code) {

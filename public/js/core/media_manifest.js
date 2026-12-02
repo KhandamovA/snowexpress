@@ -45,175 +45,175 @@ export const MEDIA_MANIFEST = {
   // --------------------------------------------------------------------------
   bgm: {
     menu: {
-      file: null, // например: "assets/audio/bgm_menu.mp3"
+      file: "assets/audio/alba_mac-gift-433342.mp3", // например: "assets/audio/bgm_menu.mp3"
       volume: 0.35,
       where: "Главное меню (заставка и выбор персонажей)",
       what: "Фоновая музыка стартового экрана",
     },
     prologue: {
-      file: null, // например: "assets/audio/bgm_prologue.mp3"
+      file: "assets/audio/alba_mac-gift-433342.mp3", // например: "assets/audio/bgm_prologue.mp3"
       volume: 0.35,
       where: "Пролог — Заснеженная платформа «Старая станция»",
       what: "Фоновая музыка ожидания и прибытия «Снежного экспресса»",
     },
     dining_car: {
-      file: null, // например: "assets/audio/bgm_dining_car.mp3"
-      volume: 0.35,
+      file: "assets/audio/backgroundmusiclab-warm-christmas-tale-631684.mp3", // например: "assets/audio/bgm_dining_car.mp3"
+      volume: 0.15,
       where: "Поезд — Вагон-ресторан «У коричного рога»",
       what: "Уютная музыка вагона-ресторана",
     },
     passenger_car: {
-      file: null, // например: "assets/audio/bgm_passenger_car.mp3"
-      volume: 0.35,
+      file: "assets/audio/backgroundmusiclab-warm-christmas-tale-631684.mp3", // например: "assets/audio/bgm_dining_car.mp3"
+      volume: 0.15,
       where: "Поезд — Пассажирский вагон (ёлочка, попутчики, фотобудка)",
       what: "Спокойная дорожная музыка пассажирского вагона",
     },
     tail_deck: {
-      file: null, // например: "assets/audio/bgm_tail_deck.mp3"
-      volume: 0.35,
+      file: "assets/audio/Harp.mp3", // например: "assets/audio/bgm_tail_deck.mp3"
+      volume: 0.6,
       where: "Поезд — Открытая площадка в хвосте поезда",
       what: "Атмосферная музыка под звёздным небом и шум рельсов",
     },
     ch1_lane: {
-      file: null,
+      file: "assets/audio/mfcc-winter-winter-music-629186.mp3",
       volume: 0.35,
       where: "Глава 1 — Пряничный переулок (улица, снеговики Хруст и Сугроб)",
       what: "Фоновая музыка заснеженного переулка",
     },
     ch1_bakery: {
-      file: null,
+      file: "assets/audio/mfcc-winter-winter-music-629186.mp3",
       volume: 0.35,
       where: "Глава 1 — Пряничная пекарня Имбиря",
       what: "Тёплая музыка пекарни у камина",
     },
     ch1_toyshop: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/primalhousemusic-dog-and-pony-show-495468.mp3",
+      volume: 0.15,
       where: "Глава 1 — Магазин ёлочных игрушек ёжика Кузи",
       what: "Сказочная музыка игрушечной лавки",
     },
     ch2_fair: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/sweet_kr-happy-new-year-short-version-4-279520.mp3",
+      volume: 0.20,
       where: "Глава 2 — Ночная ярмарка (тир, каток, прилавок, карусель)",
       what: "Праздничная ярмарочная музыка",
     },
     ch3_pass: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/No More Magic.mp3",
+      volume: 0.25,
       where: "Глава 3 — Заснеженный перевал и Снежный маяк снаружи",
       what: "Музыка горного перевала под северным сиянием",
     },
     ch3_cliff: {
-      file: null, // например: "assets/audio/bgm_ch3_cliff.mp3"
+      file: "assets/audio/EpicOrchestralFantasy.mp3", // например: "assets/audio/bgm_ch3_cliff.mp3"
       volume: 0.35,
       where: "Глава 3 — Снежный утёс (канатный подъёмник и Дверь Бу)",
       what: "Таинственная и уютная музыка высоко в горах над ущельем",
     },
     ch3_lighthouse: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/No More Magic.mp3",
+      volume: 0.25,
       where: "Глава 3 — Внутри Снежного маяка (медведь Потап)",
       what: "Уютная камерная музыка внутри маяка",
     },
     ch4_post_yard: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/grand_project-silent-night-127419.mp3",
+      volume: 0.2,
       where: "Глава 4 — Дворик Снежной почты (улица со снегопадом)",
       what: "Зимняя музыка у здания почты",
     },
     ch4_post_office: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/Simple - 4 (Winter).mp3",
+      volume: 0.3,
       where: "Глава 4 — Внутри Снежной почты (белка Нюша и письма)",
       what: "Бодрая уютная музыка почтового отделения",
     },
     ch5_springs: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/ChillWinterLoopable.wav",
+      volume: 0.15,
       where: "Глава 5 — Горячие источники (капибара Юдзу и купальни)",
       what: "Расслабляющая музыка горячих источников",
     },
     ch6_port: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/elyvilon_-_full_moon_over_yuletide_eve_-_08_the_lady_of_greene_sleeves.mp3",
+      volume: 0.13,
       where: "Глава 6 — Замёрзший порт «Тихая бухта»",
       what: "Морская зимняя музыка на пристани",
     },
     ch6_deck: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/elyvilon_-_full_moon_over_yuletide_eve_-_08_the_lady_of_greene_sleeves.mp3",
+      volume: 0.13,
       where: "Глава 6 — Палуба ледокола «Полярная звёздочка»",
       what: "Музыка на палубе корабля среди льдин",
     },
     ch6_cabin: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/audiocoffee-christmas-jazz-music-450770.mp3",
+      volume: 0.1,
       where: "Глава 6 — Каюта капитана Барнабаса",
       what: "Тёплая музыка капитанской каюты",
     },
     ch7_theater: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/primalhousemusic-dog-and-pony-show-495468.mp3",
+      volume: 0.2,
       where: "Глава 7 — Лесной театр под открытым небом",
       what: "Театральная сказочная музыка",
     },
     ch7_balloon: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/wizards_battlefield_bpm165.ogg",
+      volume: 0.15,
       where: "Глава 7 — Полёт на воздушном шаре над зимним лесом",
       what: "Воздушная мечтательная музыка полёта",
     },
     ch8_arrival: {
-      file: null,
-      volume: 0.4,
+      file: "assets/audio/mfcc-winter-winter-music-629186.mp3",
+      volume: 0.2,
       where: "Глава 8 — Катсцена прибытия на Станцию 00:00",
       what: "Торжественная музыка прибытия на конечную станцию",
     },
     ch8_station: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/mfcc-winter-winter-music-629186.mp3",
+      volume: 0.2,
       where: "Глава 8 — Конечная станция «00:00» (перрон и башня с часами)",
       what: "Новогодняя музыка на перроне Станции 00:00",
     },
     ch8_square: {
-      file: null,
-      volume: 0.38,
+      file: "assets/audio/winter_wonderland.wav",
+      volume: 0.2,
       where: "Глава 8 — Главная праздничная площадь 00:00 (большая ёлка и все друзья)",
       what: "Главная праздничная новогодняя тема площади",
     },
     ch8_hall: {
-      file: null,
+      file: "assets/audio/music_for_videos-lullaby-sleeping-150140.mp3",
       volume: 0.3,
       where: "Глава 8 — Зал воспоминаний и кино Люмена",
       what: "Тёплая ностальгическая музыка галереи (если в кино включено видео со звуком, можно сделать потише)",
     },
     ch8_feast: {
-      file: null,
-      volume: 0.35,
+      file: "assets/audio/winter_wonderland.wav",
+      volume: 0.2,
       where: "Глава 8 — Праздничный павильон и стол",
       what: "Уютная музыка праздничного застолья",
     },
     ch8_overlook: {
-      file: null,
+      file: "assets/audio/music_for_videos-lullaby-sleeping-150140.mp3",
       volume: 0.35,
       where: "Глава 8 — Смотровая башня и терраса с небесными фонариками",
       what: "Тихая романтичная музыка на смотровой площадке",
     },
     ch8_platform934: {
-      file: null, // например: "assets/audio/bgm_ch8_platform934.mp3"
-      volume: 0.36,
+      file: "assets/audio/grand_project-a-christmas-tale_44sec-263866.mp3", // например: "assets/audio/bgm_ch8_platform934.mp3"
+      volume: 0.2,
       where: "Глава 8 — Секретная Платформа 9¾ и станция Хогсмид",
       what: "Волшебная зимняя музыка тайной платформы с видом на Хогвартс",
     },
     fireworks: {
-      file: null,
-      volume: 0.42,
+      file: "assets/audio/winter_wonderland.wav",
+      volume: 0.2,
       where: "Глава 8 — Мини-игра «Салют вдвоём»",
       what: "Праздничная музыка во время запуска 100 салютов",
     },
     ch8_epilogue: {
-      file: null,
+      file: "assets/audio/music_for_videos-lullaby-sleeping-150140.mp3",
       volume: 0.45,
       where: "Глава 8 — Финальная катсцена-эпилог (силуэты, ёлка, салюты и титры)",
       what: "Главная финальная композиция концовки",
@@ -346,9 +346,9 @@ export const MEDIA_MANIFEST = {
   // --------------------------------------------------------------------------
   video: {
     ch8_hall_cinema: {
-      file: null, // например: "assets/video/hall_memories.mp4"
+      file: "assets/video/smesh.mp4", // например: "assets/video/hall_memories.mp4"
       loop: true, // true = зациклить видео бесконечно
-      volume: 0.5, // громкость аудио дорожки видео: от 0.0 (без звука) до 1.0
+      volume: 0.02, // громкость аудио дорожки видео: от 0.0 (без звука) до 1.0
       where: "Глава 8 — Зал воспоминаний (ch8_hall), киноэкран Люмена",
       what: "Любое MP4/WebM видео на сцене-экране. Если file: null — показывается встроенная пиксельная кинохроника.",
     },

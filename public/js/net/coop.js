@@ -111,6 +111,7 @@ export function createCoopClient(callbacks) {
       } else if (msg.type === "letter_sync") {
         if (callbacks.onLetterSync) callbacks.onLetterSync(msg);
       } else if (msg.type === "coop_start") {
+        if (msg.scene) partnerScene = msg.scene;
         if (callbacks.onCoopStart) callbacks.onCoopStart(msg.code || "");
       } else if (msg.type === "mg_start" && msg.game) {
         if (callbacks.onMgStart) callbacks.onMgStart(msg.game);

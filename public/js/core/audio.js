@@ -1,10 +1,11 @@
 import { MEDIA_MANIFEST, resolveMediaUrl } from "./media_manifest.js";
 
 export function createAudio() {
-  let ctxA = null, master = null, musicTimer = null, enabled = false, step = 0;
+  let ctxA = null, master = null, musicTimer = null, enabled = true, step = 0;
+  let autoplayPending = false;
   let melodyIdx = 0;
   let activeBgmEl = null;
-  let activeBgmKey = null;
+  let activeBgmKey = "menu";
   let activeBgmBaseVol = 0.35;
   let masterVol = 0.85; // 0.0 .. 1.0 (controlled by Pause volume slider!)
   let duckFactor = 1.0; // 1.0 normal, 0.25 ducked when custom MP4 video with audio plays in ch8_hall!
@@ -29,11 +30,16 @@ export function createAudio() {
 
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
+  function safeUrl(u) {
+    if (!u || typeof u !== "string") return null;
+    try { return encodeURI(u); } catch (_) { return u; }
+  }
+
   function resolveEntry(entry, defaultVol) {
-    if (!entry) return { file: null, volume: defaultVol };
-    if (typeof entry === "string") return { file: resolveMediaUrl(entry), volume: defaultVol };
+    if (!entry) return { file: null, rawFile: null, volume: defaultVol };
+    if (typeof entry === "string") return { file: safeUrl(resolveMediaUrl(entry)), rawFile: safeUrl(entry), volume: defaultVol };
     const v = typeof entry.volume === "number" ? clamp01(entry.volume) : defaultVol;
-    return { file: resolveMediaUrl(entry.file), volume: v };
+    return { file: safeUrl(resolveMediaUrl(entry.file)), rawFile: safeUrl(entry.file), volume: v };
   }
 
   function applyVolumes() {
@@ -105,24 +111,40 @@ export function createAudio() {
     }, 45);
   }
 
-  function startBgmElement(trackKey) {
+  function startBgmElement(trackKey, forceUrl = null) {
     const prevEl = activeBgmEl;
+    if (!trackKey) {
+      activeBgmEl = null;
+      if (prevEl) fadeOutAndStop(prevEl, 800);
+      return;
+    }
+    const cfg = resolveEntry(MEDIA_MANIFEST.bgm[trackKey], 0.35);
+    // Keep current custom music running during minigames whose own track is null
+    if (!cfg.file && trackKey.startsWith("mg_") && prevEl) return;
     activeBgmEl = null;
     if (prevEl) fadeOutAndStop(prevEl, 800);
-    if (!trackKey) return;
-    const cfg = resolveEntry(MEDIA_MANIFEST.bgm[trackKey], 0.35);
     activeBgmBaseVol = cfg.volume;
-    if (!cfg.file || !enabled || typeof Audio === "undefined") return;
+    const targetUrl = forceUrl || cfg.file;
+    if (!targetUrl || !enabled || typeof Audio === "undefined") return;
     try {
-      const el = new Audio(cfg.file);
+      const el = new Audio(targetUrl);
       el.loop = true;
       el.volume = 0;
       el.addEventListener("error", () => {
+        // Automatic fallback from CDN URL to local relative assets/audio/... on the same server!
+        if (!forceUrl && cfg.rawFile && cfg.rawFile !== targetUrl) {
+          console.warn("[SnowExpress Audio] CDN недоступен, пробую локальный файл:", cfg.rawFile);
+          if (activeBgmEl === el) startBgmElement(trackKey, cfg.rawFile);
+          return;
+        }
+        console.warn("[SnowExpress Audio] Не удалось загрузить трек:", trackKey, "->", targetUrl);
         if (activeBgmEl === el) activeBgmEl = null;
       });
       activeBgmEl = el;
       const p = el.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
+      if (p && typeof p.catch === "function") {
+        p.catch(() => { autoplayPending = true; });
+      }
       // Smooth 0.85s fade-in crossfade!
       const t0 = Date.now();
       if (fadeRaf) clearInterval(fadeRaf);
@@ -296,21 +318,61 @@ export function createAudio() {
     if (b2) b2.textContent = lbl;
   }
 
+  function ensureFallbackTimer() {
+    if (!musicTimer) {
+      musicTimer = setInterval(() => {
+        if (activeBgmEl || !enabled) return;
+        if (ctxA && ctxA.state === "suspended") return;
+        const cur = MELODIES[melodyIdx].notes;
+        chimeSynthOnly(cur[step++ % cur.length], 0.45);
+      }, 720);
+    }
+  }
+
+  function unlockOnGesture() {
+    if (!enabled) return;
+    try { ensure(); } catch (_) {}
+    ensureFallbackTimer();
+    if (activeBgmEl && (autoplayPending || activeBgmEl.paused)) {
+      autoplayPending = false;
+      const p = activeBgmEl.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } else if (!activeBgmEl && activeBgmKey) {
+      autoplayPending = false;
+      startBgmElement(activeBgmKey);
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    const _onFirstGesture = () => {
+      unlockOnGesture();
+      if (!autoplayPending) {
+        window.removeEventListener("pointerdown", _onFirstGesture, true);
+        window.removeEventListener("keydown", _onFirstGesture, true);
+      }
+    };
+    window.addEventListener("pointerdown", _onFirstGesture, true);
+    window.addEventListener("keydown", _onFirstGesture, true);
+    // Try starting menu BGM immediately (works if browser allows autoplay; otherwise unlocks on first click/key)
+    setTimeout(() => {
+      updateAudioLabels();
+      if (enabled && !activeBgmEl && activeBgmKey) startBgmElement(activeBgmKey);
+    }, 0);
+  }
+
   function toggle() {
     enabled = !enabled;
     if (enabled) {
+      autoplayPending = false;
       ensure();
       chimeSynthOnly(523.25, 0.18);
       if (activeBgmKey) startBgmElement(activeBgmKey);
-      if (!musicTimer) {
-        musicTimer = setInterval(() => {
-          if (activeBgmEl) return;
-          const cur = MELODIES[melodyIdx].notes;
-          if (enabled) chimeSynthOnly(cur[step++ % cur.length], 0.45);
-        }, 720);
+      ensureFallbackTimer();
+    } else {
+      autoplayPending = false;
+      if (activeBgmEl) {
+        try { activeBgmEl.pause(); } catch (_) {}
       }
-    } else if (activeBgmEl) {
-      try { activeBgmEl.pause(); } catch (_) {}
     }
     updateAudioLabels();
   }
@@ -339,5 +401,6 @@ export function createAudio() {
     toggle,
     updateAudioLabels,
     isEnabled: () => enabled,
+    hasActiveCustomBgm: () => Boolean(activeBgmEl),
   };
 }

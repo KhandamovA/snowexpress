@@ -103,5 +103,5 @@ export function createPixelRenderer(ctx, cam) {
     }
   }
 
-  return { px, spx, drawMatrix, drawLushPine, drawSoftGlow, snapIntegerScale };
+  return { ctx, px, spx, drawMatrix, drawLushPine, drawSoftGlow, snapIntegerScale };
 }

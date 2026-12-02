@@ -110,7 +110,7 @@ export function createCh8EpilogueScene({ audio, getPlayers, squareScene, cam, on
     noteTimer -= dt;
     if (noteTimer <= 0 && elapsed < 50.5) {
       noteTimer = elapsed > 27 ? 0.88 : 0.65;
-      if (audio && audio.musicBoxNote) audio.musicBoxNote(melody[noteIdx % melody.length], 0.8);
+      if (audio && audio.musicBoxNote && !(audio.hasActiveCustomBgm && audio.hasActiveCustomBgm())) audio.musicBoxNote(melody[noteIdx % melody.length], 0.8);
       noteIdx++;
     }
 
