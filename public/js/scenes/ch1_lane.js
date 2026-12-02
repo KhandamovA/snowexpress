@@ -2,7 +2,7 @@ import { PAL, VIEW_W, VIEW_H } from "../core/palette.js";
 import { drawPlayer } from "../entities/player.js";
 import { drawTimofey } from "../entities/npcs.js";
 
-export const CH1_WORLD_W = 840;
+export const CH1_WORLD_W = 1040;
 
 export function createCh1LaneScene(getQuest) {
   const WORLD_W = CH1_WORLD_W;
@@ -13,10 +13,10 @@ export function createCh1LaneScene(getQuest) {
     phase: i * 0.61,
     tier: i % 11 === 0 ? 2 : (i % 4 === 0 ? 1 : 0),
   }));
-  const farPines = Array.from({ length: 30 }, (_, i) => ({ x: 8 + i * 29 + (i % 3) * 5, tiers: 5 + (i % 2) }));
+  const farPines = Array.from({ length: 39 }, (_, i) => ({ x: 8 + i * 29 + (i % 3) * 5, tiers: 5 + (i % 2) }));
   const nearPines = [
     { x: 16, tiers: 5 }, { x: 230, tiers: 5 }, { x: 386, tiers: 5 }, { x: 516, tiers: 5 },
-    { x: 660, tiers: 5 }, { x: 794, tiers: 5 }, { x: 822, tiers: 6 },
+    { x: 660, tiers: 5 }, { x: 794, tiers: 5 }, { x: 822, tiers: 6 }, { x: 1022, tiers: 6 },
   ];
 
   // Heavy, atmospheric 3-layer snowfall (~250 flakes)
@@ -42,6 +42,7 @@ export function createCh1LaneScene(getQuest) {
     doorToyshop: { x: 590, y: 124, radius: 26 },
     boatLeft:    { x: 706, y: 124, radius: 26 },
     boatRight:   { x: 778, y: 124, radius: 26 },
+    shrekHouse:  { x: 930, y: 124, radius: 44 },
   };
 
   // Boat starts in the middle of the brook (x = 744, banks at 714 and 772)
@@ -747,6 +748,206 @@ export function createCh1LaneScene(getQuest) {
     px(rx + 4, ry + 3, 1, 5, PAL.gold);
   }
 
+
+  // Easter egg: Large, richly detailed Shrek's Winter Swamp House at the far right edge of the lane (x = 930)
+  function drawShrekWinterHouse(R, cx, t) {
+    const { px } = R;
+
+    // 0. Cozy chimney smoke curling up into the starry night sky
+    for (let i = 0; i < 5; i++) {
+      const ph = (t * 0.48 + i * 0.2) % 1;
+      const sx = Math.floor(cx - 14 + Math.sin(t * 1.3 + i * 1.5) * 5 + ph * 11);
+      const sy = Math.floor(17 - ph * 18);
+      const sz = ph > 0.65 ? 5 : (ph > 0.3 ? 4 : 3);
+      if (sy > -4) px(sx, sy, sz, sz, ph > 0.7 ? "rgba(215,232,250,0.18)" : "rgba(235,244,255,0.4)");
+    }
+
+    // 1. Monumental gnarled hollow tree-stump chimney (y = 18..74, widening toward roof)
+    const stumpRows = [
+      [-21, 18, 16], [-22, 22, 18], [-23, 26, 21], [-24, 30, 24],
+      [-25, 34, 27], [-26, 38, 30], [-27, 42, 34], [-28, 46, 37],
+      [-30, 50, 41], [-32, 54, 45], [-34, 58, 49], [-36, 62, 53], [-38, 66, 56],
+    ];
+    for (const [dx, y, w] of stumpRows) {
+      px(cx + dx - 1, y, w + 2, 5, PAL.ink);
+      px(cx + dx, y, w, 4, "#473429");
+      // Lit left bark ridge
+      px(cx + dx + 2, y, Math.max(3, Math.floor(w * 0.28)), 4, "#664c3c");
+      px(cx + dx + 4, y, Math.max(2, Math.floor(w * 0.14)), 4, "#80624e");
+      // Shaded right bark side (violet-tinted night shadow like reference)
+      px(cx + dx + w - Math.max(4, Math.floor(w * 0.28)), y, Math.max(4, Math.floor(w * 0.28)), 4, "#362b38");
+      px(cx + dx + w - 3, y, 2, 4, "#241d29");
+    }
+    // Jagged split hollow rim at top + winter snow caps
+    px(cx - 17, 17, 8, 5, PAL.ink);
+    px(cx - 22, 16, 6, 4, "#664c3c"); px(cx - 22, 16, 6, 2, PAL.snowCrisp);
+    px(cx - 9, 17, 5, 4, "#523c30");  px(cx - 9, 17, 5, 2, PAL.snowCrisp);
+    // Vertical bark crevices
+    px(cx - 15, 24, 1, 38, "#2b1f1a");
+    px(cx - 6, 28, 1, 34, "#2b1f1a");
+    px(cx + 3, 38, 1, 26, "#241d29");
+    // Lush draped frosted moss strips hanging down the stump
+    const mossStrips = [
+      [-19, 25, 4, 28, "#4c7344", "#7ca367"],
+      [-14, 23, 5, 35, "#3f6339", "#699457"],
+      [-8,  28, 4, 30, "#4c7344", "#82ad6d"],
+      [-23, 42, 4, 22, "#466b3f", "#739c5f"],
+      [-1,  45, 3, 18, "#3a5c36", "#5f8a50"],
+    ];
+    for (const [dx, y, w, h, c1, c2] of mossStrips) {
+      px(cx + dx, y, w, h, c1);
+      px(cx + dx + 1, y + 1, Math.max(1, w - 2), h - 3, c2);
+      px(cx + dx, y, w, 2, PAL.snowMid);
+    }
+
+    // 2. Left curving snowy-mossy earth bank & winding stepping-stone path
+    px(cx - 62, 92, 24, 26, PAL.ink);
+    px(cx - 61, 93, 23, 25, "#486e40");
+    px(cx - 60, 92, 22, 7, PAL.snowMid);
+    px(cx - 58, 90, 18, 4, PAL.snowCrisp);
+    // Winding stone steps descending from the left mound
+    const stones = [[-57, 99, 7], [-53, 104, 8], [-49, 109, 8], [-44, 114, 9], [-35, 117, 9]];
+    for (const [sx, sy, sw] of stones) {
+      px(cx + sx, sy, sw, 3, PAL.ink);
+      px(cx + sx + 1, sy, sw - 2, 2, "#8792a6");
+      px(cx + sx + 2, sy, sw - 4, 1, "#c8d4e6");
+    }
+
+    // 3. Recessed slate-purple timber front wall under the hillock
+    px(cx - 38, 82, 76, 36, PAL.ink);
+    px(cx - 37, 83, 74, 35, "#3b3247");
+    px(cx - 37, 83, 74, 5, "#262030"); // deep roof overhang shadow
+    for (let wx = -34; wx <= 34; wx += 6) {
+      px(cx + wx, 84, 1, 33, "#282133");
+      px(cx + wx + 1, 88, 1, 28, "#4b4059");
+    }
+
+    // 4. Large crooked wooden plank door — slightly ajar with warm golden glow!
+    px(cx - 21, 89, 20, 29, PAL.ink);
+    // Warm golden glow spilling out from the open doorway gap
+    R.drawSoftGlow(cx - 5, 106, 20, "rgba(255, 198, 72, 0.28)");
+    px(cx - 7, 91, 6, 26, "#f5a623");
+    px(cx - 6, 92, 5, 25, "#ffd55c");
+    px(cx - 5, 95, 3, 21, "#fff4bd");
+    // Crooked wooden plank door slab
+    px(cx - 20, 90, 13, 27, "#5e412c");
+    px(cx - 19, 91, 11, 25, "#7d583d");
+    px(cx - 17, 91, 2, 25, "#946b4b");
+    px(cx - 15, 91, 1, 25, "#4a3221");
+    px(cx - 11, 91, 1, 25, "#4a3221");
+    // Iron cross-braces, bolts & curved door handle
+    px(cx - 19, 96, 11, 2, "#4a3221");
+    px(cx - 19, 108, 11, 2, "#4a3221");
+    px(cx - 18, 96, 2, 2, "#241d26");
+    px(cx - 18, 108, 2, 2, "#241d26");
+    px(cx - 10, 102, 2, 4, "#241d26");
+    // Wooden threshold planks & warm light reflection on snow
+    px(cx - 22, 116, 23, 3, "#6e4e35");
+    px(cx - 18, 117, 17, 2, "#e0bc79");
+    // Little broom & woven wicker basket beside the left doorpost (matching reference!)
+    px(cx - 26, 98, 2, 17, "#6e4e35");
+    px(cx - 28, 112, 5, 5, "#b88a44"); px(cx - 27, 113, 3, 3, "#d9ad5b");
+    px(cx - 34, 104, 7, 13, PAL.ink);
+    px(cx - 33, 105, 5, 11, "#70533c");
+    px(cx - 33, 108, 5, 1, "#4a3525"); px(cx - 33, 112, 5, 1, "#4a3525");
+
+    // 5. Cozy glowing arched window on the right side of the wall
+    px(cx + 12, 95, 13, 14, PAL.ink);
+    px(cx + 14, 94, 9, 2, PAL.ink);
+    R.drawSoftGlow(cx + 18, 102, 13, "rgba(255, 206, 84, 0.24)");
+    px(cx + 13, 96, 11, 12, "#e8982a");
+    px(cx + 14, 97, 9, 10, "#ffdb6e");
+    px(cx + 15, 98, 4, 4, "#fff7cc");
+    px(cx + 18, 96, 1, 12, "#4f3522");
+    px(cx + 13, 102, 11, 1, "#4f3522");
+    // Snowy window sill
+    px(cx + 11, 108, 15, 2, "#593d29");
+    px(cx + 12, 107, 13, 2, PAL.snowCrisp);
+
+    // 6. Sweeping lush winter mossy-snowy hillock roof (two organic domes like reference!)
+    const dome = [
+      [-34, 65, 52], [-40, 68, 68], [-45, 71, 88], [-49, 74, 102],
+      [-53, 77, 110], [-56, 80, 115], [-58, 83, 118],
+    ];
+    for (const [dx, y, w] of dome) {
+      px(cx + dx - 1, y, w + 2, 4, PAL.ink);
+      px(cx + dx, y, w, 4, "#436b3d");
+      px(cx + dx + 3, y, Math.max(6, w - 6), 3, "#649452");
+    }
+    // Second rounded mossy-snowy hump curving up on the right (x+16..x+58)
+    px(cx + 14, 64, 34, 6, PAL.ink);
+    px(cx + 15, 65, 32, 6, "#4d7845");
+    px(cx + 18, 63, 24, 4, PAL.snowCrisp);
+    px(cx + 28, 82, 31, 32, PAL.ink);
+    px(cx + 29, 83, 29, 31, "#355432");
+    px(cx + 31, 82, 26, 10, "#4f7a47");
+    px(cx + 32, 80, 24, 6, PAL.snowMid);
+    px(cx + 34, 78, 18, 3, PAL.snowCrisp);
+
+    // Thick winter snow blanket over the hillock with shaggy frosted moss tufts & icicles
+    px(cx - 33, 64, 50, 4, PAL.snowCrisp);
+    px(cx - 41, 67, 68, 4, PAL.snowCrisp);
+    px(cx - 47, 70, 96, 4, PAL.snowMid);
+    px(cx - 52, 73, 106, 4, PAL.snowMid);
+    px(cx - 55, 76, 112, 3, PAL.snowCrisp);
+    for (let tx = -50; tx <= 50; tx += 7) {
+      const h = 4 + (Math.abs(tx) % 3);
+      px(cx + tx, 79, 6, h, "#4c7842");
+      px(cx + tx + 1, 79, 4, h - 1, "#7ca862");
+      px(cx + tx + 2, 78, 3, 2, PAL.snowCrisp);
+      if (tx % 14 === 0) px(cx + tx + 3, 83, 1, 3, "#b8ebff"); // tiny icicle
+    }
+
+    // 7. Massive gnarled tree roots arching down on the right & framing the door!
+    // Left framing root beside the door
+    for (let i = 0; i <= 18; i++) {
+      const rx = Math.floor(cx - 32 - i * 0.35);
+      const ry = Math.floor(84 + i * 1.65);
+      px(rx - 1, ry, 5, 2, PAL.ink);
+      px(rx, ry, 3, 2, "#5c4333");
+      px(rx + 1, ry, 1, 2, "#7d5d47");
+    }
+    // Primary thick front root arch sweeping from roof to snow (x+2 -> x+26)
+    for (let i = 0; i <= 32; i++) {
+      const rx = Math.floor(cx + 1 + i * 0.68);
+      const ry = Math.floor(74 + i * 1.25);
+      px(rx - 1, ry, 8, 2, PAL.ink);
+      px(rx, ry, 6, 2, "#634836");
+      px(rx + 1, ry, 3, 2, "#8c694f");
+      px(rx + 1, ry, 1, 2, "#ad8668");
+    }
+    // Claw-like branching rootlets planting into snow
+    px(cx + 16, 112, 4, 6, "#4f382a"); px(cx + 17, 112, 2, 5, "#785842");
+    px(cx + 22, 112, 4, 7, "#634836"); px(cx + 23, 113, 2, 5, "#8c694f");
+    px(cx + 27, 113, 4, 5, "#4f382a");
+    // Secondary massive outer root arch on far right (x+34 -> x+54)
+    for (let i = 0; i <= 26; i++) {
+      const rx = Math.floor(cx + 33 + i * 0.55);
+      const ry = Math.floor(82 + i * 1.28);
+      px(rx - 1, ry, 7, 2, PAL.ink);
+      px(rx, ry, 5, 2, "#543c2d");
+      px(rx + 1, ry, 2, 2, "#7a5a44");
+    }
+    px(cx + 40, 112, 4, 6, "#453124");
+    px(cx + 46, 112, 4, 6, "#5c4333");
+    px(cx + 52, 113, 3, 5, "#453124");
+
+    // 8. Crooked wooden swamp warning sign + crate with clay pot on far left (like reference!)
+    px(cx - 56, 108, 10, 9, PAL.ink);
+    px(cx - 55, 109, 8, 7, "#523b2c"); px(cx - 55, 109, 8, 2, "#6e503c");
+    px(cx - 53, 104, 5, 5, PAL.ink); px(cx - 52, 105, 3, 3, "#c46c78"); // little pink pot!
+    px(cx - 43, 94, 3, 22, PAL.ink); px(cx - 42, 95, 1, 20, PAL.wood2);
+    px(cx - 50, 90, 17, 10, PAL.ink); px(cx - 49, 91, 15, 8, PAL.wood3);
+    px(cx - 49, 90, 15, 2, PAL.snowCrisp);
+    // Tiny green ogre-head doodle on the sign
+    px(cx - 45, 93, 6, 5, "#7ea84c");
+    px(cx - 46, 92, 2, 2, "#7ea84c");
+    px(cx - 40, 92, 2, 2, "#7ea84c");
+    px(cx - 44, 95, 1, 1, PAL.ink);
+    px(cx - 41, 95, 1, 1, PAL.ink);
+    px(cx - 43, 97, 2, 1, PAL.ink);
+  }
+
   function render(R, t, players, soloMode, activeIdx, showHints, aimVel = null) {
     const { px } = R;
     const q = getQuest();
@@ -828,8 +1029,9 @@ export function createCh1LaneScene(getQuest) {
     // 9. Timofey in front of train entrance (boards train during smash cutscene!)
     if (smashPhase === "idle") drawTimofey(R, 70, 84, t, !q.snowmenDone);
 
-    // 10. Round unique snowmen
+    // 10. Round unique snowmen + Easter egg: Shrek's Winter Swamp House
     drawUniqueSnowmen(R, q, t);
+    drawShrekWinterHouse(R, 930, t);
 
     // 11. Players
     const list = soloMode ? [players[0]] : [players[0], players[1]].sort((a, b) => a.y - b.y);
@@ -861,6 +1063,7 @@ export function createCh1LaneScene(getQuest) {
       else if (near === "doorToyshop") drawInteractHint(R, 604, 72, t);
       else if (near === "boatLeft") drawInteractHint(R, 710, 106, t);
       else if (near === "boatRight") drawInteractHint(R, 774, 106, t);
+      else if (near === "shrekHouse") drawInteractHint(R, 922, 42, t);
       else if (near && near.startsWith("lamp_")) {
         const idx = Number(near.slice(5));
         drawInteractHint(R, lampXs[idx] + 4, 64, t);

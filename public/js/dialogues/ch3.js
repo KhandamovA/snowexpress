@@ -2,7 +2,7 @@
 export function createCh3Dialogues({
   quest, players, getActiveIdx, isSoloMode, hud, audio, coop,
   syncQuest, requirePartnerHere, openImportantDialogue, closeImportantDialogue,
-  transitionToCar, ch3PassScene, ch3LighthouseScene, lighthouseGame, openSpyglassView,
+  transitionToCar, ch3PassScene, ch3LighthouseScene, ch3CliffScene, lighthouseGame, openSpyglassView,
 }) {
   let spyglassIdx = 0;
   const spyglassViews = [
@@ -125,7 +125,8 @@ export function createCh3Dialogues({
       const idx = Number(near.slice(5));
       ch3PassScene.ringBell(idx, audio);
       hud.showToast("По перевалу поплыло чистое горное эхо... ✨");
-    } else if (near === "weathervane") {
+    } else if (near === "cableCar") { interactCableCar(); }
+    else if (near === "weathervane") {
       ch3PassScene.spinWeathervane(audio);
       hud.showToast("Снежный флюгер весело закружился на горном ветру!");
     } else if (near === "stoneLantern") {
@@ -177,5 +178,97 @@ export function createCh3Dialogues({
     }
   }
 
-  return { talkToTimofeyCh3, talkToPotapLighthouse, handlePassInteract, handleLighthouseInteract };
+
+  function interactCableCar() {
+    hud.openDynamicDialogue(
+      "Старый канатный подъёмник",
+      "Скрипучая деревянная кабинка покачивается на тросе, уходящем вверх в туман к одинокому утёсу над ущельем. Прокатиться наверх?",
+      [
+        {
+          label: "Сесть в кабинку и поехать на утёс 🚡",
+          onPick: () => {
+            hud.closeDialogue();
+            audio.chime(587.33, 0.18);
+            transitionToCar("ch3_cliff", "pass", "Старый подъёмник поднял вас на снежный утёс над ущельем ✨");
+          }
+        },
+        { label: "Остаться на тропе", onPick: () => hud.closeDialogue() }
+      ],
+      "top"
+    );
+  }
+
+  function interactCliffCableCar() {
+    hud.openDynamicDialogue(
+      "Кабинка подъёмника",
+      "Трос тихо поскрипывает на ветру. Спуститься обратно на тропу к Снежному маяку?",
+      [
+        {
+          label: "Спуститься обратно на перевал 🚡",
+          onPick: () => {
+            hud.closeDialogue();
+            audio.chime(523.25, 0.18);
+            transitionToCar("ch3_pass", "cablecar", "Вернулись на горную тропу перевала");
+          }
+        },
+        { label: "Ещё погуляем по утёсу", onPick: () => hud.closeDialogue() }
+      ],
+      "top"
+    );
+  }
+
+  function interactBooConsole() {
+    if (!ch3CliffScene) return;
+    const on = ch3CliffScene.toggleDoorPower();
+    coop.send({ type: "world_fx", kind: "ch3_boo_console" });
+    audio.chime(on ? 783.99 : 392, 0.2);
+    hud.showToast(
+      on
+        ? "Пульт щёлкнул! Красная лампочка над дверью с цветочками загорелась 🔴✨"
+        : "Питание станции двери отключено"
+    );
+  }
+
+  function interactBooDoor() {
+    if (!ch3CliffScene) return;
+    const active = ch3CliffScene.isDoorActive();
+    hud.openDynamicDialogue(
+      "Странная белая дверь с розовыми цветочками",
+      active
+        ? "Над дверью мягко светится красная лампочка, а из-под порога тянет теплом детской комнаты. Кажется, эта дверь сюда попала с самого этажа страха — но теперь здесь слышен только детский смех."
+        : "Посреди заснеженного горного утёса стоит массивная стальная рама со старой белой дверью в розовых цветочках. Слева мигает металлический пульт управления.",
+      [
+        {
+          label: "Постучать потихоньку и заглянуть в щёлочку ✨",
+          onPick: () => {
+            ch3CliffScene.triggerDoorPeek();
+            coop.send({ type: "world_fx", kind: "ch3_boo_peek" });
+            audio.chime(659.25, 0.16);
+            setTimeout(() => audio.chime(880, 0.22), 130);
+            hud.openDynamicDialogue(
+              "Из-за двери...",
+              "Дверь чуть приоткрывается — тёплый золотой свет падает на снег, и изнутри доносится звонкое, счастливое: «Киса!!» ...а потом тихий смех и шелест плюшевых игрушек.",
+              [{ label: "Улыбнуться и тихонько прикрыть дверь 🌸", onPick: () => hud.closeDialogue() }],
+              "top"
+            );
+          }
+        },
+        { label: "Отойти", onPick: () => hud.closeDialogue() }
+      ],
+      "top"
+    );
+  }
+
+  function interactCliffEdge() {
+    audio.chime(587.33, 0.16);
+    hud.openDynamicDialogue(
+      "Край снежного утёса",
+      "Кругом отвесные скалы и тишина, а далеко-далеко внизу в морозной дымке светится крошечный «Снежный экспресс». Удивительно, какие двери иногда прячутся в горах.",
+      [{ label: "Красота...", onPick: () => hud.closeDialogue() }],
+      "top"
+    );
+  }
+
+  return {
+    interactCableCar, interactCliffCableCar, interactBooConsole, interactBooDoor, interactCliffEdge, talkToTimofeyCh3, talkToPotapLighthouse, handlePassInteract, handleLighthouseInteract };
 }

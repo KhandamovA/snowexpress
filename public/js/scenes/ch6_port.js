@@ -53,6 +53,7 @@ export function createCh6PortScene(getQuest) {
   const fx = [];
   const benchSeated = [false, false];
   let iceCracks = 0;
+  let acornCracks = 0;
   let snowmanStage = 0; // 0 -> 1 -> 2 (dressed sailor snowman!)
 
   const spots = {
@@ -63,6 +64,7 @@ export function createCh6PortScene(getQuest) {
     ropeLadder:    { x: 790,  y: 116, radius: 30 }, // Climb up onto «Полярная звёздочка» deck!
     // Walkable slippery frozen ice bay at pier's end (x >= 1190)!
     iceLantern:    { x: 1256, y: 120, radius: 28 },
+    scratAcorn:    { x: 1312, y: 118, radius: 24 },
     iceHole:       { x: 1364, y: 122, radius: 32 },
     sailorSnowman: { x: 1426, y: 114, radius: 22 },
     crabLantern:   { x: 1488, y: 120, radius: 30 },
@@ -127,6 +129,12 @@ export function createCh6PortScene(getQuest) {
       spawnBurst(1256, 106, "#9ce8ff", iceCracks >= 3 ? 22 : 12);
       if (audio) audio.chime(620 + iceCracks * 90, 0.18);
       return { hit: "ice_lantern", cracked: iceCracks };
+    }
+    if (Math.hypot(sx - 1312, sy - 108) < 18) {
+      acornCracks = Math.min(4, acornCracks + 1);
+      spawnBurst(1312, 108, "#b8f0ff", 16);
+      if (audio) audio.chime(760 + acornCracks * 75, 0.16);
+      return { hit: "scrat_acorn", cracked: acornCracks };
     }
     return null;
   }
@@ -209,6 +217,64 @@ export function createCh6PortScene(getQuest) {
     // Warm vertical reflection down into the dark harbor water
     px(wx + 7, baseY + 20, 3, 12, "rgba(255, 206, 102, 0.2)");
   }
+
+  // Easter egg: Scrat's Acorn from Ice Age frozen inside a faceted crystal on the icy bay!
+  function drawScratAcorn(R, cx, by, t) {
+    const { px } = R;
+    // Shadow on the frozen bay ice
+    px(cx - 10, by + 1, 20, 3, "rgba(21, 37, 71, 0.28)");
+
+    // Translucent faceted ice crystal block
+    px(cx - 9, by - 16, 18, 17, PAL.ink);
+    px(cx - 8, by - 15, 16, 15, "#74c2e3");
+    px(cx - 7, by - 18, 14, 3, PAL.ink);
+    px(cx - 6, by - 17, 12, 3, "#a8e6ff");
+    px(cx - 7, by - 14, 14, 13, "#99defa");
+    px(cx - 6, by - 14, 5, 11, "#c7f2ff");
+
+    // Acorn inside the ice (matching reference: curved stem, textured dark cap, glossy golden-brown nut!)
+    px(cx - 1, by - 15, 2, 2, "#3d220e");
+    px(cx - 3, by - 16, 3, 1, "#523015");
+    // Wide textured dark-brown cap with crosshatch bumps
+    px(cx - 6, by - 13, 12, 5, "#42240e");
+    px(cx - 5, by - 13, 10, 4, "#693e1d");
+    px(cx - 4, by - 12, 2, 2, "#8f5c31");
+    px(cx - 1, by - 12, 2, 2, "#8f5c31");
+    px(cx + 2, by - 12, 2, 2, "#8f5c31");
+    px(cx - 3, by - 10, 2, 1, "#381e0b");
+    px(cx + 1, by - 10, 2, 1, "#381e0b");
+    // Plump glossy golden-brown acorn nut tapering to a tiny tip
+    px(cx - 4, by - 8, 8, 4, "#bd7c2f");
+    px(cx - 3, by - 8, 6, 4, "#de9f47");
+    px(cx - 3, by - 4, 6, 2, "#bd7c2f");
+    px(cx - 2, by - 2, 4, 1, "#8c571d");
+    px(cx - 1, by - 1, 2, 1, "#523015");
+    // Glossy highlight curve on nut
+    px(cx + 1, by - 7, 2, 3, "#f7d47c");
+    px(cx + 2, by - 7, 1, 2, "#fff5cc");
+
+    // Ice sheen glint over the acorn
+    px(cx - 6, by - 14, 2, 5, "rgba(255, 255, 255, 0.55)");
+    px(cx + 5, by - 12, 1, 6, "rgba(255, 255, 255, 0.4)");
+    if (Math.sin(t * 3.8) > 0.6) px(cx - 5, by - 16, 2, 2, PAL.snowCrisp);
+
+    // Dynamic ice cracks if hit with snowballs!
+    if (acornCracks >= 1) {
+      px(cx - 4, by - 14, 2, 2, "#ffffff");
+      px(cx - 2, by - 12, 2, 3, "#ffffff");
+    }
+    if (acornCracks >= 2) {
+      px(cx + 1, by - 11, 3, 2, "#ffffff");
+      px(cx + 4, by - 9, 3, 3, "#ffffff");
+      px(cx + 9, by + 1, 6, 1, "#e8faff");
+      px(cx + 14, by + 2, 5, 1, "#c7f2ff");
+    }
+    if (acornCracks >= 3) {
+      px(cx - 14, by + 1, 6, 1, "#e8faff");
+      px(cx - 19, by + 2, 6, 1, "#c7f2ff");
+    }
+  }
+
 
   function draw(R, t, players, cam, activeIdx, snowballs, aim, showHint) {
     const { px, spx, drawSoftGlow, drawLushPine } = R;
@@ -531,6 +597,9 @@ export function createCh6PortScene(getQuest) {
     drawHarborCrab(R, 1476, 118, t, false);
     drawHarborCrab(R, 1488, 117, t + 1.3, !q.ch6LanternCrabs);
     drawHarborCrab(R, 1500, 119, t + 2.7, false);
+
+    // Easter egg: Scrat's Acorn frozen in the bay ice (x=1312)
+    drawScratAcorn(R, 1312, 118, t);
 
     // ===== 8. NPCS & PLAYERS =====
     drawTimofey(R, 146, 94, t, true);

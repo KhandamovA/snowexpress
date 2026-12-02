@@ -2,7 +2,7 @@ import { PAL, VIEW_W, VIEW_H } from "../core/palette.js";
 import { drawPlayer } from "../entities/player.js";
 import { drawTimofey, drawParych, drawYuzu, drawBabyCapy } from "../entities/npcs.js";
 
-export const CH5_WORLD_W = 1480;
+export const CH5_WORLD_W = 1540;
 
 const CH5_WHEEL_MAT = [
   "..kkkk..",
@@ -160,6 +160,7 @@ export function createCh5SpringsScene(getQuest) {
     bench:           { x: 1218, y: 124, radius: 24 },
     snowCapy:        { x: 1274, y: 124, radius: 24 },
     babyCapy:        { x: 1354, y: 124, radius: 32 },
+    noFace:          { x: 1468, y: 124, radius: 30 },
   };
 
   // Exact bridge deck elevation so players walk smoothly OVER the red arched bridge, NEVER through water!
@@ -776,6 +777,9 @@ export function createCh5SpringsScene(getQuest) {
     px(1339, 100, 32, 14, "#677b94");
     px(1342, 99, 26, 3, PAL.snowCrisp);
     drawBabyCapy(R, 1354, 96, t, !q.ch5Mandarin3);
+
+    // 10. Quiet crimson-slatted garden alcove with camellias & No-Face (Каонаси) at x=1468!
+    drawNoFace(R, 1468, 115, t);
   }
 
   // ROUNDED JAPANESE PAPER LANTERNS (NO SQUARES!) with gentle pulsing glow
@@ -800,6 +804,176 @@ export function createCh5SpringsScene(getQuest) {
         drawMatrix(CH5_LANTERN_BIG_MAT, lx - 5, ly - 6, lanPal);
       }
     }
+  }
+
+  // Easter egg: No-Face (Каонаси) in an organic, Ghibli-detailed curved bathhouse alcove with camellias (x=1468)
+  function drawNoFace(R, cx, by, t) {
+    const { px, drawSoftGlow } = R;
+
+    // Helper: organic rounded blob (no boxy rectangles!)
+    const blob = (bx, by0, rx, ry, col) => {
+      for (let dy = -ry; dy <= ry; dy++) {
+        const frac = 1 - (dy * dy) / ((ry + 0.4) * (ry + 0.4));
+        if (frac <= 0) continue;
+        const hw = Math.round(rx * Math.sqrt(frac));
+        if (hw > 0) px(bx - hw, by0 + dy, hw * 2, 1, col);
+      }
+    };
+
+    // 1. Curved Japanese bathhouse pavilion backdrop (softly receding into night mist, zero harsh boxes)
+    // Soft warm glow from inside the bathhouse behind the crimson lattice
+    drawSoftGlow(cx - 2, by - 36, 22, "rgba(255, 165, 92, 0.14)");
+
+    // Lower weathered indigo-violet bathhouse wall with subtle vertical wood grain & stone plinth
+    px(cx - 22, by - 32, 42, 32, "#1c182b");
+    px(cx - 21, by - 32, 40, 31, "#2a243d");
+    for (let wx = -20; wx <= 18; wx += 4) {
+      px(cx + wx, by - 31, 1, 30, "#201b30");
+      if ((wx + 20) % 8 === 0) px(cx + wx + 1, by - 28, 1, 24, "#352e4d");
+    }
+    // Warm crimson horizontal dado beam separating slats from lower wall
+    px(cx - 23, by - 34, 44, 3, PAL.ink);
+    px(cx - 22, by - 33, 42, 2, "#751e2d");
+    px(cx - 22, by - 33, 42, 1, "#9e2d3f");
+
+    // Upper crimson wooden lattice slats (matching Spirited Away bathhouse balcony!)
+    px(cx - 22, by - 49, 42, 16, "#3b1019");
+    for (let sx = -21; sx <= 18; sx += 3) {
+      px(cx + sx, by - 48, 2, 15, "#872030");
+      px(cx + sx, by - 48, 1, 15, "#b33447");
+    }
+    // Delicate wooden support pillars framing the alcove
+    px(cx - 23, by - 48, 3, 47, PAL.ink);
+    px(cx - 22, by - 48, 2, 46, "#5c1b27");
+    px(cx - 22, by - 48, 1, 46, "#852838");
+    px(cx + 18, by - 48, 3, 47, PAL.ink);
+    px(cx + 19, by - 48, 2, 46, "#5c1b27");
+
+    // 2. Gracefully upturned curved Japanese tiled roof eaves + organic snow blanket!
+    for (let dx = -29; dx <= 28; dx++) {
+      // Gentle upward pagoda curve at both ends
+      const norm = dx / 28;
+      const curve = Math.round(norm * norm * 5);
+      const ry = by - 51 - curve;
+      // Dark ceramic tile overhang
+      px(cx + dx, ry, 1, 5, PAL.ink);
+      px(cx + dx, ry + 1, 1, 3, (dx & 3) === 0 ? "#4e3952" : "#35263b");
+      // Scalloped snow drift resting organically along the curved roof
+      const snowH = Math.abs(dx) < 25 ? (2 + ((Math.abs(dx) * 3) % 2)) : 1;
+      px(cx + dx, ry - snowH + 1, 1, snowH, PAL.snowCrisp);
+      if (Math.abs(dx) < 23) px(cx + dx, ry + 1, 1, 1, PAL.snowMid);
+    }
+    // Tiny glistening icicles along the curved eaves
+    for (const ix of [-23, -15, -6, 5, 16, 23]) {
+      px(cx + ix, by - 47 - Math.round((ix / 28) * (ix / 28) * 5), 1, (Math.abs(ix) % 2) + 2, "#b8ebff");
+    }
+
+    // Small warm swaying paper lantern hanging from the left upturned eave
+    const lSway = Math.round(Math.sin(t * 1.8) * 1);
+    const lx = cx - 25 + lSway, ly = by - 47;
+    px(lx, ly - 5, 1, 4, PAL.ink);
+    drawSoftGlow(lx, ly + 1, 9, "rgba(255, 175, 84, 0.25)");
+    px(lx - 1, ly - 2, 3, 1, PAL.ink);
+    px(lx - 2, ly - 1, 5, 4, "#d9453b");
+    px(lx - 1, ly - 1, 3, 4, "#ff9e4a");
+    px(lx, ly, 1, 2, "#fff5cc");
+    px(lx - 1, ly + 3, 3, 1, PAL.ink);
+
+    // 3. Organic, lush climbing winter camellia foliage & multi-petal crimson blossoms (right & bottom-left)
+    const bushClusters = [
+      [18, -42, 7, 6], [23, -35, 8, 7], [17, -28, 7, 7], [24, -22, 9, 8],
+      [18, -14, 9, 7], [25, -10, 9, 7], [14, -5, 10, 6], [23, -3, 11, 5],
+      [-23, -5, 7, 5], [-18, -2, 6, 4],
+    ];
+    for (const [bx, byo, rx, ry] of bushClusters) {
+      blob(cx + bx, by + byo, rx + 1, ry + 1, "#11241a");
+      blob(cx + bx, by + byo, rx, ry, "#1f422e");
+      blob(cx + bx - 1, by + byo - 1, Math.max(2, rx - 2), Math.max(2, ry - 2), "#2f6342");
+      // Delicate snow dusting on upper foliage tips
+      if (byo < -10) px(cx + bx - 2, by + byo - ry + 1, Math.max(3, rx - 2), 1, PAL.snowMid);
+    }
+    // Multi-petal rounded crimson camellias with warm golden centers (matching reference!)
+    const camellias = [
+      [17, -41], [23, -35], [16, -27], [24, -23], [19, -16], [26, -11], [15, -7], [22, -4], [-22, -5],
+    ];
+    for (const [fx, fy] of camellias) {
+      px(cx + fx - 2, by + fy - 1, 5, 3, "#a81d2b");
+      px(cx + fx - 1, by + fy - 2, 3, 5, "#a81d2b");
+      px(cx + fx - 1, by + fy - 1, 3, 3, "#e33443");
+      px(cx + fx - 1, by + fy - 1, 2, 2, "#ff636e");
+      px(cx + fx, by + fy, 1, 1, PAL.gold);
+    }
+
+    // 4. Organic rounded snowdrifts blending the base into the valley floor (no straight bottom line!)
+    blob(cx - 19, by + 1, 11, 3, PAL.snowMid);
+    blob(cx - 19, by, 9, 2, PAL.snowCrisp);
+    blob(cx + 15, by + 1, 14, 3, PAL.snowMid);
+    blob(cx + 16, by, 11, 2, PAL.snowCrisp);
+
+    // 5. No-Face (Каонаси) — smooth tapered bell-curve silhouette & detailed oval mask!
+    const sway = Math.round(Math.sin(t * 1.35) * 1);
+    const bob = Math.sin(t * 2.0) > 0.35 ? -1 : 0;
+    const x = cx - 3 + sway;
+    const y = by + bob;
+
+    // Soft shadowy aura behind No-Face (like the rainy shadow in the reference)
+    blob(x - 1, y - 16, 11, 15, "rgba(12, 10, 22, 0.32)");
+
+    // Smooth row-by-row curved dark robe silhouette (34px tall, zero boxy steps!)
+    for (let dy = -34; dy <= 0; dy++) {
+      const f = (dy + 34) / 34; // 0 at crown, 1 at hem
+      let hw;
+      if (f < 0.14) hw = Math.round(3 + (f / 0.14) * 3);        // rounded hood crown
+      else if (f < 0.38) hw = Math.round(6 + ((f - 0.14) / 0.24) * 1.6); // shoulders
+      else hw = Math.round(7.6 + ((f - 0.38) / 0.62) * 1.6);   // gently flaring cloak
+      const col = dy > -3 ? "rgba(14, 12, 22, 0.72)" : "#100e18";
+      px(x - hw, y + dy, hw * 2, 1, col);
+      // Subtle vertical silk-shadow fold on the cloak
+      if (dy > -18 && dy < -3) {
+        px(x - Math.floor(hw * 0.55), y + dy, 1, 1, "#1e1a2e");
+        px(x + Math.floor(hw * 0.45), y + dy, 1, 1, "#1a1629");
+      }
+    }
+
+    // Smooth rounded pale oval mask (10x13px, matching reference!)
+    const maskProfile = [
+      [-31, 2], [-30, 4], [-29, 4], [-28, 5], [-27, 5], [-26, 5],
+      [-25, 5], [-24, 5], [-23, 4], [-22, 4], [-21, 3], [-20, 2],
+    ];
+    for (const [my, hw] of maskProfile) {
+      px(x - hw, y + my, hw * 2, 1, "#e6e4f2");
+      if (hw >= 4) px(x - hw + 1, y + my, hw * 2 - 2, 1, "#f2f0fa");
+    }
+    // Subtle vertical center shading seam on mask (signature detail from reference!)
+    px(x, y - 30, 1, 10, "#dcd9eb");
+    // Tapered purple-indigo forehead markings above eyes
+    px(x - 3, y - 29, 1, 2, "#6c639c"); px(x - 2, y - 28, 1, 1, "#6c639c");
+    px(x + 2, y - 29, 1, 2, "#6c639c"); px(x + 1, y - 28, 1, 1, "#6c639c");
+    // Dark sleepy oval eyes + tiny under-eye crease lines
+    px(x - 4, y - 26, 3, 1, "#14101c"); px(x - 3, y - 25, 2, 1, "#5c5678");
+    px(x + 1, y - 26, 3, 1, "#14101c"); px(x + 1, y - 25, 2, 1, "#5c5678");
+    // Tapered purple-indigo cheek stripes below eyes
+    px(x - 3, y - 24, 1, 3, "#6c639c"); px(x - 2, y - 23, 1, 2, "#8077b3");
+    px(x + 2, y - 24, 1, 3, "#6c639c"); px(x + 1, y - 23, 1, 2, "#8077b3");
+    // Gently curved dark mouth
+    px(x - 2, y - 21, 4, 1, "#14101c");
+    px(x - 1, y - 20, 2, 1, "#332c42");
+
+    // Outstretched shadowy hand gently offering a glowing golden mandarin!
+    const offerBob = Math.sin(t * 2.6) > 0 ? 0 : 1;
+    px(x - 11, y - 14 + offerBob, 4, 2, "#191526");
+    px(x - 12, y - 13 + offerBob, 3, 1, "#262038");
+    drawSoftGlow(x - 12, y - 15 + offerBob, 8, "rgba(255, 214, 82, 0.36)");
+    px(x - 13, y - 17 + offerBob, 4, 3, "#f29d22");
+    px(x - 13, y - 17 + offerBob, 3, 2, PAL.gold);
+    px(x - 12, y - 17 + offerBob, 1, 1, "#fff8d6");
+    px(x - 11, y - 18 + offerBob, 1, 1, "#3d7a47"); // tiny green leaf on mandarin!
+    if (Math.sin(t * 4.8) > 0.45) px(x - 14, y - 19 + offerBob, 1, 1, "#fff8d6");
+
+    // Soft curling thermal mist wisps drifting smoothly across his hem
+    const mShift = Math.round(Math.sin(t * 1.1) * 3);
+    blob(x - 5 + mShift, by + 1, 9, 2, "rgba(218, 234, 252, 0.28)");
+    blob(x + 6 - mShift, by, 8, 2, "rgba(218, 234, 252, 0.22)");
   }
 
   function draw(R, t, players, cam, activeIdx, snowballs, snowAim, showHints = true) {
@@ -950,6 +1124,7 @@ export function createCh5SpringsScene(getQuest) {
           spaBell: 60,
           bathSpot: 78,
           yuzu: 74,
+          noFace: 64,
           bench: 54,
           snowCapy: 84,
           babyCapy: 78,

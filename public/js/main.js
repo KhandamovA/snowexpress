@@ -18,6 +18,7 @@ import { createCh2FairScene } from "./scenes/ch2_fair.js";
 import { createShootingMinigame } from "./scenes/minigame_shooting.js";
 import { createCh3PassScene } from "./scenes/ch3_pass.js";
 import { createCh3LighthouseScene } from "./scenes/ch3_lighthouse.js";
+import { createCh3CliffScene } from "./scenes/ch3_cliff.js";
 import { createLighthouseMinigame } from "./scenes/minigame_lighthouse.js";
 import { createCh3Dialogues } from "./dialogues/ch3.js";
 import { createPostCh3TrainDialogues } from "./dialogues/train_post_ch3.js";
@@ -144,6 +145,7 @@ const ch2FairScene = createCh2FairScene(() => quest);
 const ch2Snowballs = [];
 const ch3PassScene = createCh3PassScene(() => quest);
 const ch3LighthouseScene = createCh3LighthouseScene(() => quest);
+const ch3CliffScene = createCh3CliffScene(() => quest);
 const ch3Snowballs = [];
 const ch4PostYardScene = createCh4PostYardScene(() => quest);
 const ch4PostOfficeScene = createCh4PostOfficeScene(() => quest);
@@ -415,6 +417,7 @@ function getActiveScene() {
   if (currentSceneName === "ch2_fair") return ch2FairScene;
   if (currentSceneName === "ch3_pass") return ch3PassScene;
   if (currentSceneName === "ch3_lighthouse") return ch3LighthouseScene;
+  if (currentSceneName === "ch3_cliff") return ch3CliffScene;
   if (currentSceneName === "ch4_post_yard") return ch4PostYardScene;
   if (currentSceneName === "ch4_post_office") return ch4PostOfficeScene;
   if (currentSceneName === "ch5_springs") return ch5SpringsScene;
@@ -591,7 +594,7 @@ const coop = createCoopClient({
         (hitPl) => { audio.chime(440, 0.12); hud.showToast(`Прямое попадание снежком в ${hitPl.name}! ❄️`); }
       );
     } else if (currentSceneName === "ch2_fair") { ch2Snowballs.push(sbObj); audio.chime(660, 0.08); }
-    else if (currentSceneName === "ch3_pass") { ch3Snowballs.push(sbObj); audio.chime(660, 0.08); }
+    else if (currentSceneName === "ch3_pass" || currentSceneName === "ch3_cliff") { ch3Snowballs.push(sbObj); audio.chime(660, 0.08); }
     else if (currentSceneName === "ch4_post_yard") { ch4Snowballs.push(sbObj); audio.chime(660, 0.08); }
     else if (currentSceneName === "ch5_springs") { ch5Snowballs.push(sbObj); audio.chime(660, 0.08); }
     else if (currentSceneName === "ch6_port") { ch6Snowballs.push(sbObj); audio.chime(620, 0.08); }
@@ -625,6 +628,12 @@ const coop = createCoopClient({
     } else if (msg.kind === "ch7_burner") {
       ch7BalloonScene.triggerBurner();
       audio.chime(392, 0.2);
+    } else if (msg.kind === "ch3_boo_console") {
+      if (ch3CliffScene && ch3CliffScene.toggleDoorPower) ch3CliffScene.toggleDoorPower();
+      audio.chime(783.99, 0.16);
+    } else if (msg.kind === "ch3_boo_peek") {
+      if (ch3CliffScene && ch3CliffScene.triggerDoorPeek) ch3CliffScene.triggerDoorPeek();
+      audio.chime(880, 0.18);
     } else if (msg.kind === "ch7_descent") {
       hud.closeDialogue();
       audio.chime(523.25, 0.2);
@@ -785,7 +794,7 @@ function ensureCh3Modules() {
     ch3Dlg = createCh3Dialogues({
       quest, players, getActiveIdx: () => activeIdx, isSoloMode: () => soloMode,
       hud, audio, coop, syncQuest, requirePartnerHere, openImportantDialogue,
-      closeImportantDialogue, transitionToCar, ch3PassScene, ch3LighthouseScene, lighthouseGame, openSpyglassView: () => { spyglassViewOpen = true; },
+      closeImportantDialogue, transitionToCar, ch3PassScene, ch3LighthouseScene, ch3CliffScene, lighthouseGame, openSpyglassView: () => { spyglassViewOpen = true; },
     });
   }
   if (!postCh3Dlg) {
@@ -1510,7 +1519,7 @@ function switchScene(sceneName, runPrologueCutscene = false, entrySide = null) {
     cam.x = 0;
     document.getElementById("pauseSubtitle").textContent = "Ночная ярмарка";
   } else if (sceneName === "ch3_pass") {
-    const sx = entrySide === "lighthouse" ? 1132 : 148;
+    const sx = entrySide === "lighthouse" ? 1132 : (entrySide === "cablecar" ? 578 : 148);
     const sy0 = Math.floor(ch3PassScene.getGroundY(sx));
     players[0].x = sx; players[0].y = sy0; players[0].dir = entrySide === "lighthouse" ? -1 : 1;
     players[1].x = Math.max(26, sx - 20); players[1].y = Math.floor(ch3PassScene.getGroundY(Math.max(26, sx - 20))); players[1].dir = players[0].dir;
@@ -1602,6 +1611,12 @@ function switchScene(sceneName, runPrologueCutscene = false, entrySide = null) {
     players[0].x = 42; players[0].y = 123; players[0].dir = 1;
     players[1].x = 62; players[1].y = 123; players[1].dir = 1;
     cam.x = 0;
+  } else if (sceneName === "ch3_cliff") {
+    players[0].x = 84; players[0].y = 117; players[0].dir = 1;
+    players[1].x = 102; players[1].y = 118; players[1].dir = 1;
+    ch3Snowballs.length = 0;
+    cam.x = 0;
+    document.getElementById("pauseSubtitle").textContent = "Снежный утёс • Старый подъёмник";
   } else if (sceneName === "ch3_lighthouse") {
     players[0].x = 46; players[0].y = 123; players[0].dir = 1;
     players[1].x = 30; players[1].y = 124; players[1].dir = 1;
@@ -1650,7 +1665,7 @@ function applyLoadedSave(data) {
   cutscene.stop();
   soloMode = Boolean(data.soloMode);
   currentRoomCode = data.roomCode || "SNOW-26";
-  currentSceneName = ["prologue", "dining_car", "passenger_car", "tail_deck", "ch1_lane", "ch1_bakery", "ch1_toyshop", "ch2_fair", "ch3_pass", "ch3_lighthouse", "ch4_post_yard", "ch4_post_office", "ch5_springs", "ch6_port", "ch6_deck", "ch6_cabin", "ch7_theater", "ch7_balloon", "ch8_station", "ch8_square", "ch8_hall", "ch8_feast", "ch8_overlook", "ch8_platform934"].includes(data.scene) ? data.scene : "dining_car";
+  currentSceneName = ["prologue", "dining_car", "passenger_car", "tail_deck", "ch1_lane", "ch1_bakery", "ch1_toyshop", "ch2_fair", "ch3_pass", "ch3_lighthouse", "ch3_cliff", "ch4_post_yard", "ch4_post_office", "ch5_springs", "ch6_port", "ch6_deck", "ch6_cabin", "ch7_theater", "ch7_balloon", "ch8_station", "ch8_square", "ch8_hall", "ch8_feast", "ch8_overlook", "ch8_platform934"].includes(data.scene) ? data.scene : "dining_car";
   if (data.quest && typeof data.quest === "object") Object.assign(quest, data.quest);
   if (currentSceneName === "prologue") prologueScene.reset(true);
   data.players.forEach((sp, i) => {
@@ -2057,6 +2072,12 @@ document.getElementById("dbgCh3Pass").addEventListener("click", () => {
   cutscene.stop(); marshmallowGame.stop(); shootingGame.stop(); lighthouseGame.stop(); enterGameUI(soloMode);
   quest.ch1Completed = true; quest.ch2Completed = true;
   switchScene("ch3_pass", false);
+});
+document.getElementById("dbgCh3Cliff").addEventListener("click", () => {
+  cutscene.stop(); marshmallowGame.stop(); shootingGame.stop(); lighthouseGame.stop(); enterGameUI(soloMode);
+  quest.ch1Completed = true; quest.ch2Completed = true;
+  switchScene("ch3_cliff", false);
+  hud.showToast("DEBUG: Снежный утёс и Дверь Бу 🚪🌸");
 });
 document.getElementById("dbgCh3Light").addEventListener("click", () => {
   cutscene.stop(); marshmallowGame.stop(); shootingGame.stop(); lighthouseGame.stop(); enterGameUI(soloMode);
@@ -3533,6 +3554,28 @@ function triggerInteract() {
       syncQuest();
       audio.chime(783.99, 0.22);
       hud.showToast("Подобрали старенький игрушечный кораблик! ⛵");
+    } else if (near === "shrekHouse") {
+      audio.chime(523.25, 0.2);
+      hud.openDynamicDialogue(
+        "Табличка у пня",
+        "«ОСТОРОЖНО: ОГР!» — криво вырезано на дощечке, но из приоткрытой двери пахнет тёплой похлёбкой и еловыми шишками.",
+        [
+          {
+            label: "Заглянуть в щёлку двери",
+            onPick: () => {
+              audio.chime(440, 0.18);
+              hud.openDynamicDialogue(
+                "Голос из-за двери",
+                "Эй! Что вы забыли на моём зимнем болоте?! Ладно-ладно, с наступающим 2027-м… только в сугроб не падайте!",
+                [{ label: "С праздником! Тихо отойти", onPick: () => hud.closeDialogue() }],
+                "top"
+              );
+            },
+          },
+          { label: "Оставить хозяина в покое", onPick: () => hud.closeDialogue() },
+        ],
+        "top"
+      );
     } else if (near && near.startsWith("lamp_")) {
       const idx = Number(near.slice(5));
       quest.lampsLit[idx] = true;
@@ -3632,6 +3675,13 @@ function triggerInteract() {
     }
   } else if (currentSceneName === "ch3_pass") {
     ch3Dlg.handlePassInteract(me, activeIdx);
+  } else if (currentSceneName === "ch3_cliff") {
+    ensureCh3Modules();
+    const near = ch3CliffScene.getNearestSpot(me);
+    if (near === "cableCarBack") ch3Dlg.interactCliffCableCar();
+    else if (near === "doorConsole") ch3Dlg.interactBooConsole();
+    else if (near === "booDoor") ch3Dlg.interactBooDoor();
+    else if (near === "cliffEdge") ch3Dlg.interactCliffEdge();
   } else if (currentSceneName === "ch3_lighthouse") {
     ch3Dlg.handleLighthouseInteract(me);
   } else if (currentSceneName === "ch4_post_yard") {
@@ -3664,6 +3714,25 @@ function triggerInteract() {
     else if (near === "spaBell") ch5Dlg.interactSpaBell();
     else if (near === "bathSpot") ch5Dlg.interactBath();
     else if (near === "yuzu") ch5Dlg.talkToYuzu();
+    else if (near === "noFace") {
+      audio.crystalBell();
+      hud.openDynamicDialogue(
+        "Безликий",
+        "А... а... Он молча протягивает из-под тёмного плаща тёплый золотистый мандарин. Кажется, в этот раз самый настоящий — не растворится!",
+        [
+          {
+            label: "Вежливо поклониться и взять 🍊",
+            onPick: () => {
+              audio.chime(659.25, 0.2);
+              hud.showToast("Безликий довольно кивнул в пару горячих источников ✨");
+              hud.closeDialogue();
+            },
+          },
+          { label: "Просто посидеть рядом в тишине", onPick: () => hud.closeDialogue() },
+        ],
+        "top"
+      );
+    }
     else if (near === "bench") ch5Dlg.interactBench();
     else if (near === "snowCapy") ch5Dlg.interactSnowCapy();
     else if (near === "babyCapy") ch5Dlg.interactBabyCapy();
@@ -3677,6 +3746,25 @@ function triggerInteract() {
     else if (near === "barnabas") ch6Dlg.talkToBarnabas();
     else if (near === "ropeLadder") transitionToCar("ch6_deck", "port", "Палуба парусника «Полярная звёздочка»");
     else if (near === "iceLantern") ch6Dlg.interactIceLantern();
+    else if (near === "scratAcorn") {
+      audio.crystalBell();
+      hud.openDynamicDialogue(
+        "Вмёрзший жёлудь",
+        "В прозрачной глыбе льда блестит идеальный жёлудь. Лучше его не выковыривать — мало ли, вдруг вся бухта пойдёт трещинами!",
+        [
+          {
+            label: "Осторожно постучать по льдине",
+            onPick: () => {
+              audio.chime(880, 0.14);
+              hud.showToast("Где-то далеко на льдине насторожилась саблезубая белка… 🌰❄️");
+              hud.closeDialogue();
+            },
+          },
+          { label: "Не трогать от греха подальше", onPick: () => hud.closeDialogue() },
+        ],
+        "top"
+      );
+    }
     else if (near === "iceHole") ch6Dlg.interactIceHole();
     else if (near === "sailorSnowman") ch6Dlg.interactSailorSnowman();
     else if (near === "crabLantern") ch6Dlg.interactCrabLantern();
@@ -3966,7 +4054,7 @@ function throwAimedSnowball() {
     audio.chime(660, 0.09);
     return;
   }
-  if (currentSceneName === "ch3_pass") {
+  if (currentSceneName === "ch3_pass" || currentSceneName === "ch3_cliff") {
     const me = players[activeIdx];
     const aim = computeSnowballAim(me);
     me.dir = aim.vx >= 0 ? 1 : -1;
@@ -4138,7 +4226,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "c" || k === "с") triggerSip();
   if (k === "f" || k === "а") triggerSparkle();
   if (k === "q" || k === "й") {
-    if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") {
+    if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch3_cliff" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") {
       aimingSnowball = true;
       const aim = computeSnowballAim(players[activeIdx]);
       players[activeIdx].dir = aim.vx >= 0 ? 1 : -1;
@@ -4255,7 +4343,7 @@ document.getElementById("padTalk").addEventListener("click", triggerInteract);
 document.getElementById("padSip").addEventListener("click", triggerSip);
 document.getElementById("padSpark").addEventListener("click", triggerSparkle);
 document.getElementById("padSnow").addEventListener("click", () => {
-  if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") throwAimedSnowball();
+  if (currentSceneName === "ch1_lane" || currentSceneName === "ch2_fair" || currentSceneName === "ch3_pass" || currentSceneName === "ch3_cliff" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook" || currentSceneName === "ch8_platform934") throwAimedSnowball();
   else hud.showToast("Снежки можно лепить только на улице!");
 });
 
@@ -4405,6 +4493,23 @@ function update(dt, t) {
         ch3Snowballs.splice(i, 1);
       }
     }
+  } else if (currentSceneName === "ch3_cliff") {
+    ch3CliffScene.update(dt);
+    for (let i = ch3Snowballs.length - 1; i >= 0; i--) {
+      const sb = ch3Snowballs[i];
+      sb.x += sb.vx * dt; sb.y += sb.vy * dt; sb.vy += 95 * dt; sb.life -= dt;
+      if (checkSnowballCharacterHit(sb, ch3CliffScene)) { ch3Snowballs.splice(i, 1); continue; }
+      const hitRes = ch3CliffScene.onSnowballHit(sb.x, sb.y, audio);
+      if (hitRes) {
+        if (hitRes.hit === "boo_door") hud.showToast("Тук-тук! Из-за двери с цветочками послышался тихий смех ✨");
+        ch3Snowballs.splice(i, 1);
+        continue;
+      }
+      if (sb.life <= 0 || sb.y > 126) {
+        ch3CliffScene.spawnBurst(sb.x, sb.y, "#dce9f7", 6);
+        ch3Snowballs.splice(i, 1);
+      }
+    }
   } else if (currentSceneName === "ch3_lighthouse") {
     ch3LighthouseScene.update(dt);
   } else if (currentSceneName === "ch4_post_yard") {
@@ -4461,6 +4566,14 @@ function update(dt, t) {
       const hitRes = ch6PortScene.onSnowballHit(sb.x, sb.y, audio);
       if (hitRes) {
         if (hitRes.hit === "ice_lantern") { ensureCh6Modules(); ch6Dlg.onIceSnowballHit(hitRes.cracked); }
+        else if (hitRes.hit === "scrat_acorn") {
+          const msgs = [
+            "Хрусть! По льдине вокруг жёлудя пошла первая трещинка… 🌰",
+            "Треск! Лёд дрогнул — где-то вдалеке насторожилась саблезубая белка! ❄️",
+            "Ой-ой! Лучше больше не стучать по этому жёлудю, пока залив не раскололся! 🧊",
+          ];
+          hud.showToast(msgs[Math.min(msgs.length - 1, (hitRes.cracked || 1) - 1)]);
+        }
         ch6Snowballs.splice(i, 1);
         continue;
       }
@@ -4618,6 +4731,7 @@ const SNOW_SPARKLE_SCENES = {
   ch1_lane:      { y0: 102, y1: 142, density: 95 },
   ch2_fair:      { y0: 108, y1: 142, density: 120 },
   ch3_pass:      { y0: 102, y1: 142, density: 98 },
+  ch3_cliff:     { y0: 108, y1: 124, density: 42 },
   ch4_post_yard: { y0: 102, y1: 142, density: 95 },
   ch5_springs:   { y0: 98,  y1: 142, density: 86 },
   ch6_port:      { y0: 102, y1: 142, density: 92 },
@@ -4722,6 +4836,9 @@ function render(t) {
   } else if (currentSceneName === "ch3_pass") {
     const aim = (aimingSnowball && showH) ? { holding: true, ...computeSnowballAim(players[activeIdx]) } : null;
     ch3PassScene.draw(R, t, players, cam, activeIdx, ch3Snowballs, aim, showH);
+  } else if (currentSceneName === "ch3_cliff") {
+    const aim = (aimingSnowball && showH) ? { holding: true, ...computeSnowballAim(players[activeIdx]) } : null;
+    ch3CliffScene.draw(R, t, players, cam, activeIdx, ch3Snowballs, aim, showH);
   } else if (currentSceneName === "ch3_lighthouse") {
     ch3LighthouseScene.render(R, t, players, soloMode, activeIdx, showH);
   } else if (currentSceneName === "ch4_post_yard") {
@@ -4769,7 +4886,7 @@ function render(t) {
     }
   }
   // Exact ch2_fair-style dotted white/gold snowball aiming trajectory on Ch3, Ch4, Ch5 & Ch6!
-  if (aimingSnowball && showH && (currentSceneName === "ch3_pass" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook")) {
+  if (aimingSnowball && showH && (currentSceneName === "ch3_pass" || currentSceneName === "ch3_cliff" || currentSceneName === "ch4_post_yard" || currentSceneName === "ch5_springs" || currentSceneName === "ch6_port" || currentSceneName === "ch7_theater" || currentSceneName === "ch8_station" || currentSceneName === "ch8_square" || currentSceneName === "ch8_overlook")) {
     const me = players[activeIdx];
     if (me && !me.hidden) {
       const a = computeSnowballAim(me);

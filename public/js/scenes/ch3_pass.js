@@ -95,6 +95,7 @@ export function createCh3PassScene(getQuest) {
     timofey:      { x: 132,  radius: 30 },
     bell_0:       { x: 370,  radius: 26 },
     weathervane:  { x: 515,  radius: 26 },
+    cableCar:     { x: 578,  radius: 28 },
     bell_1:       { x: 640,  radius: 26 },
     bench:        { x: 785,  radius: 28 },
     bell_2:       { x: 900,  radius: 26 },
@@ -483,6 +484,25 @@ export function createCh3PassScene(getQuest) {
       drawLushPine(px0, Math.floor(getGroundY(px0)) - 10, 4 + (px0 % 2), { darkOnly: true, baseHalf: 3, stepW: 3, tierH: 7 });
     }
 
+    // Distant towering snow-capped destination mountain peak (behind the snowy trail & pines!)
+    {
+      const pkX = 708, pkTopY = 14, pkBaseY = 114;
+      const pkH = pkBaseY - pkTopY;
+      for (let r = 0; r < pkH; r++) {
+        const f = r / Math.max(1, pkH - 1);
+        const jag = Math.round(Math.sin(r * 0.42) * 2.2);
+        const hw = Math.max(2, Math.round(2 + f * 52) + jag);
+        const ry = pkTopY + r;
+        px(pkX - hw, ry, hw * 2, 1, "#132242");
+        if (f < 0.45) px(pkX - hw, ry, Math.max(2, Math.floor(hw * 0.72)), 1, "#5c7ca8");
+        if (f < 0.24) px(pkX - hw, ry, Math.max(2, Math.floor(hw * 0.46)), 1, "#d8ecfc");
+      }
+      drawSoftGlow(pkX - 4, pkTopY + 12, 8, "rgba(255, 214, 120, 0.28)");
+      px(pkX - 7, pkTopY + 10, 6, 4, PAL.wood2);
+      px(pkX - 6, pkTopY + 11, 2, 2, PAL.gold);
+      if (Math.sin(t * 4) > -0.2) px(pkX + 3, pkTopY + 9, 2, 2, "#ff3b4e");
+    }
+
     // 2. Sculpted Steep Ascending Snowy Mountain Trail + Rocky Cliffside!
     for (let x = 0; x < WORLD_W; x += 2) {
       const gy = Math.floor(getGroundY(x));
@@ -524,6 +544,86 @@ export function createCh3PassScene(getQuest) {
       px(221, 91, 2, 2, PAL.gold);
       drawSoftGlow(192, 74, 6, "rgba(166, 110, 240, 0.25)");
       px(191, 73, 2, 2, "#ffffff");
+    }
+
+    // Vintage Alpine Cable-Car Station (x = 578) with taut catenary cable soaring straight up into a distant snow-capped mountain peak!
+    {
+      const cx0 = 578;
+      const gy0 = Math.floor(getGroundY(cx0));
+      const pkX = 708, pkTopY = 14;
+
+      // Smooth sagging catenary steel cable stretching from pulley (578, gy0-46) straight into the distant mountain peak (704, 26)!
+      const xA = cx0, yA = gy0 - 46;
+      const xB = pkX - 4, yB = pkTopY + 12;
+      const cMx = (xA + xB) / 2, cMy = (yA + yB) / 2 + 12;
+      for (let i = 0; i <= 56; i++) {
+        const u = i / 56, inv = 1 - u;
+        const lx = Math.round(inv * inv * xA + 2 * inv * u * cMx + u * u * xB);
+        const ly = Math.round(inv * inv * yA + 2 * inv * u * cMy + u * u * yB);
+        px(lx, ly, 2, 1, "#2a3347");
+        px(lx, ly + 1, 2, 1, "#627394");
+      }
+
+      // Sloped A-frame timber pulley gantry + arched snowy cap
+      for (let r = 0; r < 48; r++) {
+        const spread = Math.floor((r / 47) * 5);
+        px(cx0 - 11 - spread, gy0 - 48 + r, 3, 1, PAL.ink);
+        px(cx0 - 10 - spread, gy0 - 48 + r, 2, 1, PAL.wood2);
+        px(cx0 + 8 + spread, gy0 - 48 + r, 3, 1, PAL.ink);
+        px(cx0 + 9 + spread, gy0 - 48 + r, 2, 1, PAL.wood2);
+      }
+      px(cx0 - 16, gy0 - 52, 32, 4, PAL.ink);
+      px(cx0 - 15, gy0 - 51, 30, 2, PAL.wood1);
+      px(cx0 - 17, gy0 - 54, 34, 3, PAL.snowCrisp);
+      px(cx0 - 14, gy0 - 55, 28, 1, "#ffffff");
+      // Circular iron pulley wheel
+      for (let dy = -3; dy <= 3; dy++) {
+        const hw = Math.floor(Math.sqrt(Math.max(0, 9 - dy * dy)));
+        px(cx0 - hw, gy0 - 46 + dy, hw * 2 + 1, 1, PAL.ink);
+      }
+      for (let dy = -2; dy <= 2; dy++) {
+        const hw = Math.floor(Math.sqrt(Math.max(0, 4 - dy * dy)));
+        px(cx0 - hw, gy0 - 46 + dy, hw * 2 + 1, 1, "#627394");
+      }
+      px(cx0 - 1, gy0 - 47, 2, 2, PAL.gold);
+
+      // Warm hanging station lantern on the gantry beam
+      drawSoftGlow(cx0 + 15, gy0 - 46, 10, "rgba(255, 214, 120, 0.28)");
+      px(cx0 + 14, gy0 - 50, 4, 5, PAL.ink);
+      px(cx0 + 15, gy0 - 49, 2, 3, PAL.gold);
+      // Large, richly detailed swaying vintage gondola cabin (34x30px, 3 arched glowing windows + crest + icicles!)
+      const sw = Math.round(Math.sin(t * 1.9) * 1.2);
+      const gx = cx0 - 17 + sw, gy = gy0 - 37;
+      px(gx + 16, gy0 - 44, 2, 8, PAL.ink);
+      px(gx + 17, gy0 - 44, 1, 8, "#8596b3");
+      px(gx + 12, gy - 5, 10, 3, PAL.ink);
+      px(gx + 13, gy - 4, 8, 1, "#627394");
+      // Arched snow-capped roof & tiny icicles
+      px(gx + 3, gy - 4, 28, 2, "#ffffff");
+      px(gx - 2, gy - 2, 38, 4, PAL.ink);
+      px(gx - 1, gy - 1, 36, 2, PAL.snowCrisp);
+      px(gx, gy + 2, 2, 3, PAL.ice1);
+      px(gx + 32, gy + 2, 2, 3, PAL.ice1);
+      // Oak upper cabin + crimson lower skirt + brass belt & gold crest
+      px(gx, gy + 2, 34, 28, PAL.ink);
+      px(gx + 2, gy + 30, 30, 2, PAL.ink);
+      px(gx + 1, gy + 3, 32, 14, PAL.wood2);
+      px(gx + 1, gy + 17, 32, 12, PAL.berry1);
+      px(gx + 2, gy + 29, 30, 2, PAL.berry0);
+      px(gx + 1, gy + 16, 32, 2, PAL.gold);
+      px(gx + 14, gy + 20, 6, 5, PAL.ink);
+      px(gx + 15, gy + 21, 4, 3, PAL.gold);
+      // 3 glowing arched windows with burgundy curtains
+      for (let wi = 0; wi < 3; wi++) {
+        const wx0 = gx + 3 + wi * 10;
+        px(wx0 + 1, gy + 4, 6, 1, PAL.ink);
+        px(wx0, gy + 5, 8, 10, PAL.ink);
+        px(wx0 + 1, gy + 5, 6, 9, "#ffce66");
+        px(wx0 + 2, gy + 6, 4, 4, "#fff4c2");
+        px(wx0 + 1, gy + 5, 1, 5, PAL.berry1);
+        px(wx0 + 6, gy + 5, 1, 5, PAL.berry1);
+      }
+      drawSoftGlow(gx + 17, gy + 11, 16, "rgba(255, 214, 120, 0.25)");
     }
 
     // 4. Trail props: 3 Snow Bells, Weathervane, Scenic Bench, Stone Lantern
@@ -615,7 +715,7 @@ export function createCh3PassScene(getQuest) {
       const near = getNearestSpot(players[activeIdx]);
       if (near && spots[near]) {
         const sx = spots[near].x;
-        const sy = Math.floor(getGroundY(sx)) - (near === "bench" ? 54 : 38);
+        const sy = Math.floor(getGroundY(sx)) - (near === "bench" ? 54 : (near === "cableCar" ? 70 : 38));
         drawInteractHint(R, sx, sy, t);
       }
     }

@@ -82,6 +82,7 @@ export function createCh7BalloonScene() {
   ];
   const neighborBalloon = { x: 214, alt: 520, vx: -2.5 };
   const airship = { x: -34, alt: 630, vx: 8.5 };
+  const upHouse = { x: 46, alt: 560, vx: 5.4 };
   const satellite = { x: -20, alt: 1310, vx: 11 };
   const station = { x: 222, alt: 1450, vx: -5.5 };
   const comet = { x: 265, alt: 980, vx: -28, vy: 4 };
@@ -273,6 +274,9 @@ export function createCh7BalloonScene() {
     airship.x += airship.vx * dt;
     if (airship.x > VIEW_W + 46) airship.x = -46;
 
+    upHouse.x += upHouse.vx * dt;
+    if (upHouse.x > VIEW_W + 48) upHouse.x = -48;
+
     satellite.x += satellite.vx * dt;
     if (satellite.x > VIEW_W + 30) satellite.x = -26;
 
@@ -411,6 +415,59 @@ export function createCh7BalloonScene() {
     }
   }
 
+  // Easter egg: The Flying House with Colorful Balloons from «Вверх» (Up)!
+  function drawUpHouse(spx, cx, cy, t) {
+    const bob = Math.round(Math.sin(t * 2.2) * 1);
+    const y = cy + bob;
+
+    // 1. Strings converging from the balloon cloud down into the chimney
+    spx(cx - 5, y - 10, 1, 8, "rgba(235,244,255,0.45)");
+    spx(cx - 2, y - 11, 1, 9, "rgba(235,244,255,0.5)");
+    spx(cx + 1, y - 11, 1, 9, "rgba(235,244,255,0.5)");
+    spx(cx + 4, y - 10, 1, 8, "rgba(235,244,255,0.45)");
+
+    // 2. Dense vibrant balloon canopy (matching reference: red, yellow, blue, green, pink, orange, purple)
+    const bCols = ["#ff4d5a", "#ffd93d", "#3da5ff", "#52d15b", "#ff7ac6", "#ff8c38", "#a864ff"];
+    const balloons = [
+      [-12, -26, 0], [-8, -28, 1], [-4, -29, 2], [0, -29, 3], [4, -29, 4], [8, -28, 5], [11, -26, 6],
+      [-14, -22, 2], [-10, -24, 3], [-6, -25, 5], [-2, -25, 0], [2, -25, 1], [6, -25, 2], [10, -24, 4], [13, -22, 3],
+      [-12, -18, 4], [-8, -20, 1], [-4, -21, 6], [0, -21, 0], [4, -21, 3], [8, -20, 5], [11, -18, 2],
+      [-9, -15, 3], [-5, -16, 2], [-1, -17, 4], [3, -16, 1], [7, -15, 0],
+      [-5, -12, 5], [0, -13, 2], [4, -12, 6],
+    ];
+    for (const [bx, by, ci] of balloons) {
+      spx(cx + bx, y + by, 4, 4, bCols[ci]);
+      spx(cx + bx + 1, y + by, 1, 1, "#ffffff");
+    }
+
+    // 3. Chimney & twin purple-trimmed gabled roofs
+    spx(cx + 2, y - 5, 3, 4, "#d9c8e3");
+    spx(cx - 8, y - 3, 17, 4, PAL.ink);
+    spx(cx - 7, y - 2, 15, 3, "#6c4f99");
+    spx(cx - 5, y - 4, 11, 2, "#8c6ec2");
+    spx(cx - 3, y - 5, 7, 1, "#a88cd9");
+    spx(cx - 6, y - 4, 5, 3, "#9978c9");
+    spx(cx - 5, y - 5, 3, 1, "#bfa5eb");
+
+    // 4. Bright yellow house body with purple trim + warm glowing windows
+    spx(cx - 7, y + 1, 15, 10, PAL.ink);
+    spx(cx - 6, y + 1, 13, 9, "#f5cf36");
+    spx(cx + 2, y + 1, 5, 9, "#d9ad26");
+    spx(cx - 6, y + 9, 13, 2, "#6c4f99");
+    spx(cx - 4, y + 3, 3, 3, "#fff5bd");
+    spx(cx + 1, y + 3, 3, 3, "#ffcf5c");
+    spx(cx + 5, y + 3, 2, 3, "#78a8d4");
+
+    // 5. Little wooden porch balcony on the left + dangling foundation beam underneath
+    spx(cx - 10, y + 6, 5, 3, PAL.ink);
+    spx(cx - 9, y + 6, 4, 2, "#a36634");
+    spx(cx - 9, y + 5, 1, 2, "#c7854a");
+    spx(cx - 7, y + 5, 1, 2, "#c7854a");
+    spx(cx - 3, y + 11, 6, 2, "#593520");
+    spx(cx - 1, y + 13, 3, 1, "#3d2213");
+  }
+
+
   function draw(R, t, players, activeIdx, showHint) {
     const { spx, drawSoftGlow, ctx } = R;
     const spaceFrac = Math.max(0, Math.min(1, (skyAlt - 1050) / 680));
@@ -537,6 +594,8 @@ export function createCh7BalloonScene() {
       spx(nbx - 5, nbY - 6, 10, 10, "#ff758f"); spx(nbx - 2, nbY - 6, 4, 10, PAL.gold);
       spx(nbx - 3, nbY + 6, 6, 4, "#8c5b34");
     }
+    const upY = altToY(upHouse.alt, 0.4);
+    if (upY > -36 && upY < VIEW_H + 24) drawUpHouse(spx, Math.floor(upHouse.x), upY, t);
     const airY = altToY(airship.alt, 0.4);
     if (airY > -20 && airY < VIEW_H + 20) {
       const ax = Math.floor(airship.x);
